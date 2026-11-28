@@ -1,23 +1,17 @@
 # Картинки для сайта: источники и назначение
 
 Все ссылки — прямые (hotlink) с CDN Standoff 2 Wiki (Fandom). В репозиторий
-файлы не качаются. Проверены 29.11.2026: HTTP 200, 1280-версии 14–57 КБ.
+файлы не качаются. Проверены 29.11.2026: 36 фонов, 43 трека и иконка настроек —
+HTTP 200/206.
 
-## Фоны главного меню (фон страниц и шапок)
+## Фоны главного меню
 
-Это именно `Задний фон главного меню`, не загрузочные экраны.
+Одна выбранная тема — фон **всех** страниц сайта. Полный список 36 тем,
+ссылки на фоны и музыку, правила выбора и кэш — в `docs/SITE_THEMES.md`.
+В коде точка входа одна: каталог `MENU_THEMES` в `index.html`, дефолт — 1.1.0.
 
-| Страница | Версия | Что на фоне | Ссылка |
-|---|---|---|---|
-| home | 0.35.0 | самурай, розово-синие волны | https://static.wikia.nocookie.net/standoff-2/images/e/ef/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.35.0.png/revision/latest/scale-to-width-down/1280?cb=20250825180653&path-prefix=ru |
-| docs | 0.29.0 | сине-бирюзовый геометрический знак | https://static.wikia.nocookie.net/standoff-2/images/6/6f/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.29.0.png/revision/latest/scale-to-width-down/1280?cb=20251129102909&path-prefix=ru |
-| play | 0.38.1 | «9 лет», тёмно-фиолетовый | https://static.wikia.nocookie.net/standoff-2/images/c/cb/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.38.1.png/revision/latest/scale-to-width-down/1280?cb=20260428161006&path-prefix=ru |
-| profile | 0.36.0 | череп с розами | https://static.wikia.nocookie.net/standoff-2/images/3/38/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.36.0.png/revision/latest/scale-to-width-down/1280?cb=20251129105324&path-prefix=ru |
-| player | 0.34.0 | ромб-глаз, фиолетовый | https://static.wikia.nocookie.net/standoff-2/images/b/be/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.34.0.png/revision/latest/scale-to-width-down/1280?cb=20250611142313&path-prefix=ru |
-| admin | 0.37.1 | конь, красно-синий | https://static.wikia.nocookie.net/standoff-2/images/b/b8/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.37.1.png/revision/latest/scale-to-width-down/1280?cb=20260213113935&path-prefix=ru |
-| reports | 1.1.0 | красно-синий демон | https://static.wikia.nocookie.net/standoff-2/images/0/01/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_1.1.0.png/revision/latest/scale-to-width-down/1280?cb=20261031090539&path-prefix=ru |
-| administration | 1.0.0 | фараон, золото-синий | https://static.wikia.nocookie.net/standoff-2/images/1/1a/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_1.0.0.png/revision/latest/scale-to-width-down/1280?cb=20260927163617&path-prefix=ru |
-| top | 0.39.0 | синий неон, «9 лет» | https://static.wikia.nocookie.net/standoff-2/images/5/59/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.39.0.png/revision/latest/scale-to-width-down/1280?cb=20260616130519&path-prefix=ru |
+Арт карты больше не подменяет фон страницы: он живёт внутри карточки
+комнаты/матча (`.so-ms__art`) и приходит из `ModeArtCatalog.cs`.
 
 ## Логотип
 
@@ -34,7 +28,7 @@
 ## Правила
 
 - Не скачивать в репозиторий: только прямые ссылки.
-- Фон страницы — фиксированный слой `.so-pagebg`; у комнаты и матча — арт
-  текущей карты через `mapArtFor()`.
+- Фон страницы — фиксированный слой `.so-pagebg` с одной выбранной темой;
+  арт карты — только внутри карточки комнаты/матча.
 - У каждой картинки обязателен фолбэк: градиент или скрытие блока.
 - В подвале уже есть кредит Standoff 2 Wiki; новые картинки попадают под него.

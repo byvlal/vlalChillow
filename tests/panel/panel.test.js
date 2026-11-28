@@ -165,6 +165,9 @@ function toPage(list) {
       window.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {} });
       window.scrollTo = () => {};
       window.confirm = () => true;
+      /* jsdom не умеет медиа: заглушка, иначе play() пишет «Not implemented». */
+      window.HTMLMediaElement.prototype.play = function(){ return Promise.resolve(); };
+      window.HTMLMediaElement.prototype.pause = function(){};
     },
   });
 
@@ -556,9 +559,9 @@ function toPage(list) {
     'шапок ' + headers.length + ', с ТОП ' + withTop.length);
   check('экран #/top существует и по умолчанию скрыт',
     !!$('view-top') && $('view-top').hidden === true);
-  check('у #/top свой фон страницы 0.39.0',
-    (window.getComputedStyle($('view-top')).getPropertyValue('--so-pagebg') || '')
-      .indexOf('0.39.0') >= 0);
+  check('фон страницы общий и по умолчанию 1.1.0',
+    (window.document.documentElement.style.getPropertyValue('--so-pagebg') || '')
+      .indexOf('1.1.0') >= 0);
 
   window.location.hash = '#/top';
   await tick(30);
@@ -617,6 +620,76 @@ function toPage(list) {
   P.enterView($('view-docs'));
   check('переход: класс появляется на новом экране',
     $('view-docs').classList.contains('is-enter'));
+
+  /* ── P5: настройки, темы и музыка ── */
+  check('каталог тем: 36 версий 0.11.0–1.1.0',
+    P.MENU_THEMES.length === 36 &&
+    P.MENU_THEMES[0].v === '1.1.0' &&
+    P.MENU_THEMES[P.MENU_THEMES.length - 1].v === '0.11.0' &&
+    !P.MENU_THEMES.some(t => t.v === '0.3.0'));
+  check('у каждой темы есть музыка',
+    P.MENU_THEMES.every(t => t.tr.length > 0));
+
+  const themeCards = $('set-themes').querySelectorAll('.so-thm');
+  check('карточек тем 36, первая — 1.1.0',
+    themeCards.length === 36 &&
+    themeCards[0].getAttribute('data-theme') === '1.1.0',
+    'cards=' + themeCards.length);
+  check('последняя карточка — 0.11.0',
+    themeCards[themeCards.length - 1].getAttribute('data-theme') === '0.11.0');
+  check('по умолчанию выбрана 1.1.0',
+    P.menuTheme === '1.1.0' && themeCards[0].classList.contains('is-on'));
+
+  P.selectMenuTheme('0.38.1');
+  check('выбор 0.38.1: фон и localStorage',
+    window.localStorage.getItem('vlal-menu-theme') === '0.38.1' &&
+    window.document.documentElement.style.getPropertyValue('--so-pagebg')
+      .indexOf('0.38.1') >= 0);
+  check('0.38.1 берёт музыку 0.38.0',
+    P.menuAudioSrc.indexOf('0.38.0.mp3') >= 0, P.menuAudioSrc);
+  check('выбранная карточка подсвечена',
+    $('set-themes').querySelector('[data-theme="0.38.1"]').classList.contains('is-on'));
+
+  P.selectMenuTheme('0.25.0');
+  const t25 = $('set-themes').querySelector('[data-theme="0.25.0"]');
+  check('у 0.25.0 три трека и виден переключатель',
+    t25.querySelectorAll('[data-track]').length === 3 &&
+    t25.querySelector('.so-thm__tr').hidden === false);
+  P.selectMenuTrack(1);
+  check('второй трек 0.25.0 сохранён и играет',
+    window.localStorage.getItem('vlal-menu-track') === '1' &&
+    decodeURIComponent(P.menuAudioSrc).indexOf('0.25.0_(2).mp3') >= 0,
+    P.menuAudioSrc);
+
+  P.setMenuMusic(false);
+  check('тумблер музыки выключается и помнится',
+    P.menuMusicOn === false && $('set-music').checked === false &&
+    window.localStorage.getItem('vlal-music') === '0');
+  P.setMenuMusic(true);
+  check('тумблер музыки включается обратно',
+    P.menuMusicOn === true && $('set-music').checked === true &&
+    window.localStorage.getItem('vlal-music') === '1');
+
+  const gear = $('side-settings');
+  check('шестерёнка есть в карточке аккаунта',
+    !!gear && !!gear.closest('.so-acc') && gear.getAttribute('aria-label') === 'Настройки');
+
+  window.location.hash = '#/settings';
+  await tick(30);
+  P.applyRoute();
+  check('роут #/settings показывает только настройки',
+    $('view-settings').hidden === false &&
+    $('view-home').hidden === true && $('view-top').hidden === true &&
+    $('view-play').hidden === true);
+
+  $('set-nav').querySelector('[data-set-pane-btn="account"]').click();
+  check('вкладка «Аккаунт» открывает заглушку',
+    $('set-acc-out').hidden === false &&
+    window.document.querySelector('[data-set-pane="account"]').hidden === false &&
+    window.document.querySelector('[data-set-pane="appearance"]').hidden === true);
+  $('set-nav').querySelector('[data-set-pane-btn="appearance"]').click();
+  check('вкладка «Оформление» возвращает темы',
+    window.document.querySelector('[data-set-pane="appearance"]').hidden === false);
 
   window.location.hash = '#/';
   await tick(30);

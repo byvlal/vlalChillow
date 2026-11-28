@@ -729,7 +729,7 @@ body.is-home{background:var(--so-bg)}
    Слой fixed внутри экрана: не скроллится, не ловит клики и живёт под
    карточками. У каждого экрана своя картинка через --so-pagebg. */
 #view-home,#view-docs,#view-play,#view-profile,#view-top,#view-admin,#view-reports,
-#view-administration,#view-player,#view-match,#view-room{
+#view-settings,#view-administration,#view-player,#view-match,#view-room{
   position:relative;isolation:isolate;background:transparent;
 }
 .so-pagebg{
@@ -748,19 +748,12 @@ body.is-home{background:var(--so-bg)}
       rgba(5,12,19,var(--so-pagebg-mid,.56)) 52%,
       rgba(11,20,28,.94) 100%);
 }
-/* тёмные фоны меню показываем смелее, иначе их почти не видно */
-#view-home{--so-pagebg:url("https://static.wikia.nocookie.net/standoff-2/images/e/ef/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.35.0.png/revision/latest/scale-to-width-down/1280?cb=20250825180653&path-prefix=ru");--so-pagebg-top:.2;--so-pagebg-mid:.36}
-#view-docs{--so-pagebg:url("https://static.wikia.nocookie.net/standoff-2/images/6/6f/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.29.0.png/revision/latest/scale-to-width-down/1280?cb=20251129102909&path-prefix=ru");--so-pagebg-top:.5;--so-pagebg-mid:.66}
-#view-play{--so-pagebg:url("https://static.wikia.nocookie.net/standoff-2/images/c/cb/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.38.1.png/revision/latest/scale-to-width-down/1280?cb=20260428161006&path-prefix=ru");--so-pagebg-top:.18;--so-pagebg-mid:.34}
-#view-profile{--so-pagebg:url("https://static.wikia.nocookie.net/standoff-2/images/3/38/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.36.0.png/revision/latest/scale-to-width-down/1280?cb=20251129105324&path-prefix=ru");--so-pagebg-top:.2;--so-pagebg-mid:.36}
-#view-admin{--so-pagebg:url("https://static.wikia.nocookie.net/standoff-2/images/b/b8/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.37.1.png/revision/latest/scale-to-width-down/1280?cb=20260213113935&path-prefix=ru");--so-pagebg-top:.2;--so-pagebg-mid:.36}
-#view-reports{--so-pagebg:url("https://static.wikia.nocookie.net/standoff-2/images/0/01/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_1.1.0.png/revision/latest/scale-to-width-down/1280?cb=20261031090539&path-prefix=ru");--so-pagebg-top:.18;--so-pagebg-mid:.34}
-#view-administration{--so-pagebg:url("https://static.wikia.nocookie.net/standoff-2/images/1/1a/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_1.0.0.png/revision/latest/scale-to-width-down/1280?cb=20260927163617&path-prefix=ru");--so-pagebg-top:.22;--so-pagebg-mid:.38}
-#view-player{--so-pagebg:url("https://static.wikia.nocookie.net/standoff-2/images/b/be/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.34.0.png/revision/latest/scale-to-width-down/1280?cb=20250611142313&path-prefix=ru");--so-pagebg-top:.2;--so-pagebg-mid:.36}
-#view-top{--so-pagebg:url("https://static.wikia.nocookie.net/standoff-2/images/5/59/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.39.0.png/revision/latest/scale-to-width-down/1280?cb=20260616130519&path-prefix=ru");--so-pagebg-top:.2;--so-pagebg-mid:.36}
-/* комната и матч: арт текущей карты ставит JS, пока данных нет — тёмный фон */
-#view-match,#view-room{--so-pagebg:none;--so-pagebg-top:.18;--so-pagebg-mid:.34}
-
+:root{
+  /* дефолт до первого выбора и без JS — тема 1.1.0; дальше фон ставит JS */
+  --so-pagebg:url("https://static.wikia.nocookie.net/standoff-2/images/0/01/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_1.1.0.png/revision/latest/scale-to-width-down/1280?cb=20261031090539&path-prefix=ru");
+  --so-pagebg-top:.18;
+  --so-pagebg-mid:.34;
+}
 /* ══ верхняя планка ══ */
 .so-top{
   position:absolute;top:0;left:0;right:0;z-index:10;
@@ -1803,6 +1796,105 @@ body.so-side-open .so-side{transform:none}
 .so-filterbar .so-input{width:auto;flex:1 1 145px;min-width:0}
 .so-filterbar .so-btn{flex:0 0 auto}
 
+/* ── настройки: тумблер музыки, карточки тем, шестерёнка ── */
+.so-switch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+.so-switch input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.so-switch__track{
+  position:relative;flex:0 0 auto;width:42px;height:24px;border-radius:999px;
+  background:rgba(5,12,19,.75);border:1px solid var(--so-line);
+  transition:background .15s,border-color .15s;
+}
+.so-switch__track i{
+  position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;
+  background:#7d93a8;transition:transform .15s,background .15s;
+}
+.so-switch input:checked + .so-switch__track{background:var(--so-acc);border-color:transparent}
+.so-switch input:checked + .so-switch__track i{transform:translateX(18px);background:var(--so-acc-ink)}
+.so-switch input:focus-visible + .so-switch__track{outline:2px solid var(--so-acc);outline-offset:2px}
+.so-switch__t{
+  font-family:var(--so-display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--so-text);line-height:1.2;
+}
+.so-switch__t small{
+  display:block;font-family:var(--so-font);font-size:10.5px;letter-spacing:.06em;
+  text-transform:none;color:var(--so-muted);margin-top:2px;
+}
+.so-set-src{font-size:12px;color:var(--so-muted);line-height:1.5;margin-top:10px}
+.so-set-src a{color:var(--so-acc)}
+.so-set-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));
+  gap:12px;margin-top:14px;
+}
+.so-thm{
+  display:flex;flex-direction:column;min-width:0;border-radius:11px;overflow:hidden;
+  background:rgba(5,12,19,.55);border:1px solid var(--so-line);
+  transition:border-color .15s;
+}
+.so-thm:hover{border-color:rgba(120,160,190,.45)}
+.so-thm.is-on{border-color:var(--so-acc);box-shadow:0 0 0 1px var(--so-acc) inset}
+.so-thm__pick{
+  display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;
+  text-align:left;cursor:pointer;font:inherit;
+}
+.so-thm__art{position:relative;display:block;aspect-ratio:16/9;background:#0b141c;overflow:hidden}
+.so-thm__art img{
+  display:block;width:100%;height:100%;object-fit:cover;
+  transition:transform .25s;
+}
+.so-thm:hover .so-thm__art img{transform:scale(1.03)}
+.so-thm__tick{
+  position:absolute;top:7px;right:7px;width:22px;height:22px;border-radius:50%;
+  display:none;place-items:center;background:var(--so-acc);color:var(--so-acc-ink);
+  font-size:13px;font-weight:700;line-height:1;
+}
+.so-thm.is-on .so-thm__tick{display:grid}
+.so-thm__body{display:block;padding:9px 11px 10px;min-width:0}
+.so-thm__v{
+  display:block;font-family:var(--so-display);font-size:17px;letter-spacing:.06em;
+  color:#fff;line-height:1.1;
+}
+.so-thm__n{
+  display:block;font-size:11.5px;color:var(--so-muted);line-height:1.35;margin-top:3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.so-thm__meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.so-thm__badge{
+  font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;padding:2px 6px;
+  border-radius:4px;border:1px solid rgba(120,160,190,.35);color:#9fb6c9;
+}
+.so-thm__tr{display:flex;gap:5px;flex-wrap:wrap;padding:0 11px 10px}
+.so-thm__tr[hidden]{display:none}
+.so-thm__trb{
+  padding:3px 8px;border-radius:5px;border:1px solid var(--so-line);
+  background:rgba(9,19,28,.8);color:var(--so-muted);font-size:10.5px;letter-spacing:.06em;
+  cursor:pointer;font-family:var(--so-font);
+}
+.so-thm__trb:hover{color:#fff;border-color:rgba(120,160,190,.5)}
+.so-thm__trb.is-on{background:var(--so-acc);border-color:transparent;color:var(--so-acc-ink)}
+
+/* шестерёнка с вики: белые зубцы на чёрном, чёрный растворяется screen.
+   Кроп — верхняя правая шестерёнка (140..254 по x, 0..114 по y). */
+.so-acc__gear{
+  position:relative;flex:0 0 auto;margin-left:auto;width:36px;height:36px;padding:0;
+  border-radius:9px;border:1px solid var(--so-line);background:rgba(5,12,19,.55);
+  cursor:pointer;transition:border-color .15s,background .15s;
+}
+.so-acc__gear::before{
+  content:"";position:absolute;inset:5px;
+  background-image:url("https://static.wikia.nocookie.net/standoff-2/images/c/c6/%D0%98%D0%BA%D0%BE%D0%BD%D0%BA%D0%B0_%D0%BD%D0%B0%D1%81%D1%82%D1%80%D0%BE%D0%B5%D0%BA.png/revision/latest?cb=20250721110028&path-prefix=ru");
+  background-repeat:no-repeat;background-size:223% auto;background-position:100% 0;
+  mix-blend-mode:screen;opacity:.9;
+}
+.so-acc__gear:hover{border-color:var(--so-acc);background:rgba(12,26,38,.8)}
+.so-acc__gear:hover::before{opacity:1}
+.so-acc__gear:focus-visible{outline:2px solid var(--so-acc);outline-offset:2px}
+.so-gearico{
+  flex:0 0 auto;display:inline-block;width:20px;height:20px;
+  background-image:url("https://static.wikia.nocookie.net/standoff-2/images/c/c6/%D0%98%D0%BA%D0%BE%D0%BD%D0%BA%D0%B0_%D0%BD%D0%B0%D1%81%D1%82%D1%80%D0%BE%D0%B5%D0%BA.png/revision/latest?cb=20250721110028&path-prefix=ru");
+  background-repeat:no-repeat;background-size:223% auto;background-position:100% 0;
+  mix-blend-mode:screen;opacity:.85;
+}
+
 /* журнал */
 .so-jitem{
   padding:0;border-radius:10px;background:rgba(5,12,19,.5);
@@ -1918,6 +2010,7 @@ body.so-side-open .so-side{transform:none}
   }
   .so-consnav__b{flex:0 0 auto;width:auto;white-space:nowrap;padding:8px 12px 7px}
   .so-consplit{grid-template-columns:1fr}
+  .so-set-grid{grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:10px}
   .so-cfgrow{grid-template-columns:1fr;gap:8px}
   .so-cfgctl{justify-content:flex-start}
   .so-cfgctl .so-input{flex:1 1 150px;min-width:0;max-width:none}
@@ -1929,6 +2022,8 @@ body.so-side-open .so-side{transform:none}
   .so-stat b{font-size:25px}
   .so-jitem__undo-btn{margin-left:0}
   .so-admban__acts{margin-left:0}
+  .so-set-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  .so-thm__v{font-size:16px}
 }
 
 /* ── жалобы, публичные профили, администрация ── */
@@ -3735,6 +3830,107 @@ img.so-pubav{object-fit:cover;}
   </main>
 </div><!-- /view-top -->
 
+<!-- ═════════════════════ НАСТРОЙКИ (#/settings) ═════════════════════ -->
+<div id="view-settings" hidden>
+  <div class="so-pagebg" aria-hidden="true"></div>
+
+  <header class="so-top so-top--static">
+    <a class="so-top__logo" href="#/">ВЛАЛ<b>CHILLOW</b></a>
+    <nav>
+      <a href="#/">ГЛАВНАЯ</a>
+      <a href="#/docs">ИНСТРУКЦИЯ</a>
+      <a href="#/play">КОМНАТЫ</a>
+      <a href="#/top">ТОП</a>
+      <span class="so-online" title="сервер отвечает"><i class="so-online__dot" id="so-dot-settings"></i></span>
+      <button class="so-sidebtn" type="button" data-side-open>ПАНЕЛЬ</button>
+    </nav>
+  </header>
+
+  <main class="so-sec so-console-wrap" style="padding-top:22px;padding-bottom:110px">
+
+    <section class="so-pagehero so-pagehero--console" aria-label="Настройки">
+      <div class="so-pagehero__body">
+        <span class="so-pagehero__k">Личные настройки</span>
+        <h1 class="so-playhead__h">НАСТРОЙКИ <em>САЙТА</em></h1>
+        <p class="so-pagehero__d">Оформление, музыка и аккаунт. Выбор хранится в этом браузере
+           и никуда не отправляется.</p>
+      </div>
+    </section>
+
+    <div class="so-console so-setconsole">
+      <nav class="so-consnav" id="set-nav" role="tablist" aria-label="Разделы настроек">
+        <button class="so-consnav__b" type="button" role="tab"
+                data-set-pane-btn="account" aria-selected="false">Аккаунт</button>
+        <button class="so-consnav__b" type="button" role="tab"
+                data-set-pane-btn="appearance" aria-selected="true">Оформление</button>
+      </nav>
+
+      <div class="so-consmain">
+
+        <!-- ── АККАУНТ (заглушка) ── -->
+        <section class="so-consview" data-set-pane="account" hidden>
+          <div class="so-conshead">
+            <div>
+              <div class="so-card__t">АККАУНТ</div>
+              <p class="so-card__d">Профиль и вход. Раздел пока в разработке.</p>
+            </div>
+          </div>
+
+          <div class="so-card" id="set-acc-in" hidden>
+            <div class="so-acc so-set-acc">
+              <img class="so-acc__av" id="set-avatar" alt="аватар" width="54" height="54" hidden>
+              <div class="so-acc__fb" id="set-avatar-fb" hidden>?</div>
+              <div style="min-width:0">
+                <div class="so-acc__n" id="set-nick">—</div>
+                <div class="so-acc__i" id="set-id">ID —</div>
+              </div>
+            </div>
+            <p class="so-card__d" style="margin-top:14px">Смена ника, пароль и привязки
+               появятся позже. Пока всё это — на странице профиля.</p>
+            <p style="margin-top:16px">
+              <a class="so-btn so-btn--sm so-btn--ghost" href="#/profile">ОТКРЫТЬ ПРОФИЛЬ</a>
+            </p>
+          </div>
+
+          <div class="so-card" id="set-acc-out">
+            <div class="so-card__t">ВХОД ПО КОДУ</div>
+            <p class="so-card__d" style="margin-top:10px">Аккаунт привязан к игре: код из чата
+               лобби открывает профиль, статистику и комнаты. Настройки оформления работают
+               и без входа.</p>
+            <p style="margin-top:16px">
+              <a class="so-btn so-btn--sm" href="#/profile">ВОЙТИ</a>
+            </p>
+          </div>
+        </section>
+
+        <!-- ── ОФОРМЛЕНИЕ ── -->
+        <section class="so-consview" data-set-pane="appearance">
+          <div class="so-conshead">
+            <div>
+              <div class="so-card__t">ОФОРМЛЕНИЕ</div>
+              <p class="so-card__d">Одна тема на весь сайт: фон меню и музыка выбранной
+                 версии Standoff 2.</p>
+            </div>
+            <label class="so-switch" for="set-music">
+              <input type="checkbox" id="set-music" checked>
+              <span class="so-switch__track" aria-hidden="true"><i></i></span>
+              <span class="so-switch__t">Музыка<small>главного меню</small></span>
+            </label>
+          </div>
+
+          <p class="so-set-src">Фоны и музыка — <a
+             href="https://standoff-2.fandom.com/ru/wiki/%D0%9A%D0%B0%D1%82%D0%B5%D0%B3%D0%BE%D1%80%D0%B8%D1%8F:%D0%A1%D0%B0%D1%83%D0%BD%D0%B4%D1%82%D1%80%D0%B5%D0%BA%D0%B8_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E"
+             target="_blank" rel="noopener noreferrer">Standoff 2 Wiki</a>.
+             Файлы грузятся с вики и кэшируются браузером.</p>
+
+          <div class="so-set-grid" id="set-themes" aria-label="Темы оформления"></div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+</div><!-- /view-settings -->
+
 <!-- ═════════════════════ АДМИН ПАНЕЛЬ (#/admin) ═════════════════════ -->
 <div id="view-admin" hidden>
   <div class="so-pagebg" aria-hidden="true"></div>
@@ -4603,6 +4799,8 @@ img.so-pubav{object-fit:cover;}
           <div class="so-acc__n" id="side-nick">—</div>
           <div class="so-acc__i" id="side-id">ID —</div>
         </div>
+        <button class="so-acc__gear" id="side-settings" type="button"
+                aria-label="Настройки" title="Настройки"></button>
       </div>
 
       <button class="so-navbtn so-navbtn--acc" id="side-admin" hidden>
@@ -4634,6 +4832,10 @@ img.so-pubav{object-fit:cover;}
       <p class="so-err" id="side-auth-err"></p>
       <p class="so-hint">Нет кода? Зайди в лобби сервера в игре — он напишет его в чат.
          Сгорел — напиши в чате <b>/code</b>.</p>
+      <a class="so-navbtn" href="#/settings" data-side-nav>
+        <i class="so-gearico" aria-hidden="true"></i>
+        <span>Настройки</span>
+      </a>
     </div>
 
     <div class="so-side__label">Сервер</div>
@@ -5037,6 +5239,7 @@ function renderProfile(){
   renderPlayGate();
   renderSide();
   renderProfileView();
+  renderSettingsAccount();
 }
 
 /* Страница комнат начинается не с интерфейса, а с вопроса «кто ты»:
@@ -5076,6 +5279,323 @@ function renderSide(){
   if (n) n.innerHTML = nickWithBadge(me.nick, me.admin === true);
   if (pi) pi.textContent = idLine(me.displayId, me.id);
   setAvatar('side-avatar', 'side-avatar-fb');
+}
+
+/* ═══════════ настройки: одна тема сайта и музыка ═══════════
+   Каталог ниже — только ссылки на вики. Ни фонов, ни аудио в репозитории нет:
+   браузер тянет файлы с static.wikia.nocookie.net и держит их в кэше на год. */
+var MENU_THEMES = [
+  { v: '1.1.0', n: 'Paranoia', bg: 'https://static.wikia.nocookie.net/standoff-2/images/0/01/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_1.1.0.png/revision/latest?cb=20261031090539&path-prefix=ru', top: 0.18, mid: 0.34, tr: [{ n: 'Тема главного меню 1.1.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/9/9d/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_1.1.0.mp3/revision/latest?cb=20261031115437&path-prefix=ru' }] },
+  { v: '1.0.0', n: 'Osiris', bg: 'https://static.wikia.nocookie.net/standoff-2/images/1/1a/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_1.0.0.png/revision/latest?cb=20260927163617&path-prefix=ru', top: 0.22, mid: 0.38, tr: [{ n: 'Тема главного меню 1.0.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/f/f5/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_1.0.0.mp3/revision/latest?cb=20260929125358&path-prefix=ru' }] },
+  { v: '0.39.0', n: 'Beholder: Champions', bg: 'https://static.wikia.nocookie.net/standoff-2/images/5/59/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.39.0.png/revision/latest?cb=20260616130519&path-prefix=ru', top: 0.2, mid: 0.36, tr: [{ n: 'Тема главного меню 0.39.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/c/cc/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.39.0.mp3/revision/latest?cb=20260616191103&path-prefix=ru' }] },
+  { v: '0.38.1', n: '9 Years', bg: 'https://static.wikia.nocookie.net/standoff-2/images/c/cb/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.38.1.png/revision/latest?cb=20260428161006&path-prefix=ru', top: 0.18, mid: 0.34, tr: [{ n: 'Тема главного меню 0.38.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/3/35/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.38.0.mp3/revision/latest?cb=20260408032418&path-prefix=ru' }] },
+  { v: '0.38.0', n: 'Breakout', bg: 'https://static.wikia.nocookie.net/standoff-2/images/5/57/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.38.0.png/revision/latest?cb=20260408052514&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.38.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/3/35/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.38.0.mp3/revision/latest?cb=20260408032418&path-prefix=ru' }] },
+  { v: '0.37.3', n: 'ЗБТ клиент-сервер', bg: 'https://static.wikia.nocookie.net/standoff-2/images/f/fb/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.37.3.png/revision/latest?cb=20260312151808&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.37.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/b/b4/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.37.0.mp3/revision/latest?cb=20260403145008&path-prefix=ru' }] },
+  { v: '0.37.1', n: 'Year Of The Horse', bg: 'https://static.wikia.nocookie.net/standoff-2/images/b/b8/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.37.1.png/revision/latest?cb=20260213113935&path-prefix=ru', top: 0.2, mid: 0.36, tr: [{ n: 'Тема главного меню 0.37.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/b/b4/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.37.0.mp3/revision/latest?cb=20260403145008&path-prefix=ru' }] },
+  { v: '0.37.0', n: 'Winter Tale', bg: 'https://static.wikia.nocookie.net/standoff-2/images/6/6f/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.37.0.png/revision/latest?cb=20251219110944&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.37.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/b/b4/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.37.0.mp3/revision/latest?cb=20260403145008&path-prefix=ru' }] },
+  { v: '0.36.3', n: 'ЗБТ клиент-сервер', bg: 'https://static.wikia.nocookie.net/standoff-2/images/1/19/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.36.3.png/revision/latest?cb=20260314140049&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.36.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/2/25/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.36.0.mp3/revision/latest?cb=20260404100147&path-prefix=ru' }] },
+  { v: '0.36.0', n: 'Día de Muertos', bg: 'https://static.wikia.nocookie.net/standoff-2/images/3/38/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.36.0.png/revision/latest?cb=20251129105324&path-prefix=ru', top: 0.2, mid: 0.36, tr: [{ n: 'Тема главного меню 0.36.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/2/25/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.36.0.mp3/revision/latest?cb=20260404100147&path-prefix=ru' }] },
+  { v: '0.35.0', n: 'Syndicate', bg: 'https://static.wikia.nocookie.net/standoff-2/images/e/ef/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.35.0.png/revision/latest?cb=20250825180653&path-prefix=ru', top: 0.2, mid: 0.36, tr: [{ n: 'Тема главного меню 0.35.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/e/eb/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.35.0.mp3/revision/latest?cb=20260403122307&path-prefix=ru' }] },
+  { v: '0.34.0', n: 'Beholder: Gambit', bg: 'https://static.wikia.nocookie.net/standoff-2/images/b/be/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.34.0.png/revision/latest?cb=20250611142313&path-prefix=ru', top: 0.2, mid: 0.36, tr: [{ n: 'Тема главного меню 0.34.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/0/0d/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.34.0.mp3/revision/latest?cb=20260404112319&path-prefix=ru' }] },
+  { v: '0.33.0', n: 'Prey', bg: 'https://static.wikia.nocookie.net/standoff-2/images/1/16/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.33.0.png/revision/latest?cb=20250418214119&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.33.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/0/01/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.33.0.mp3/revision/latest?cb=20260404131020&path-prefix=ru' }] },
+  { v: '0.32.0', n: 'Kitsune Dreams', bg: 'https://static.wikia.nocookie.net/standoff-2/images/9/9c/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.32.0.png/revision/latest?cb=20251129104341&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.32.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/3/3c/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.32.0.mp3/revision/latest?cb=20260404144804&path-prefix=ru' }] },
+  { v: '0.31.0', n: 'Nightmare', bg: 'https://static.wikia.nocookie.net/standoff-2/images/5/56/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.31.0.png/revision/latest?cb=20251129103358&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.31.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/9/95/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.31.0.mp3/revision/latest?cb=20260404160123&path-prefix=ru' }] },
+  { v: '0.30.0', n: 'Reforged', bg: 'https://static.wikia.nocookie.net/standoff-2/images/b/b0/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.30.0.png/revision/latest?cb=20250418212715&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.30.0 (1).mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/9/99/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.30.0_%281%29.mp3/revision/latest?cb=20260404181733&path-prefix=ru' }, { n: 'Тема главного меню 0.30.0 (2).mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/7/74/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.30.0_%282%29.mp3/revision/latest?cb=20260404181800&path-prefix=ru' }] },
+  { v: '0.29.0', n: 'FUN&SUN', bg: 'https://static.wikia.nocookie.net/standoff-2/images/6/6f/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.29.0.png/revision/latest?cb=20251129102909&path-prefix=ru', top: 0.5, mid: 0.66, tr: [{ n: 'Тема главного меню 0.29.0 (1).mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/f/f4/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.29.0_%281%29.mp3/revision/latest?cb=20260405063006&path-prefix=ru' }, { n: 'Тема главного меню 0.29.0 (2).mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/d/d3/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.29.0_%282%29.mp3/revision/latest?cb=20260405063056&path-prefix=ru' }] },
+  { v: '0.28.0', n: 'Outcast', bg: 'https://static.wikia.nocookie.net/standoff-2/images/8/86/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.28.0.png/revision/latest?cb=20250419082457&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.28.0 (1).mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/e/e3/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.28.0_%281%29.mp3/revision/latest?cb=20260405065922&path-prefix=ru' }, { n: 'Тема главного меню 0.28.0 (2).mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/b/b4/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.28.0_%282%29.mp3/revision/latest?cb=20260405065942&path-prefix=ru' }] },
+  { v: '0.27.0', n: 'Frosty Chaos', bg: 'https://static.wikia.nocookie.net/standoff-2/images/c/c8/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.27.0.png/revision/latest?cb=20251129102258&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.27.0 (1).mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/4/45/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.27.0_%281%29.mp3/revision/latest?cb=20260405080541&path-prefix=ru' }, { n: 'Тема главного меню 0.27.0 (2).mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/f/f7/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.27.0_%282%29.mp3/revision/latest?cb=20260405080613&path-prefix=ru' }] },
+  { v: '0.26.0', n: 'Subject X', bg: 'https://static.wikia.nocookie.net/standoff-2/images/7/77/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.26.0.png/revision/latest?cb=20251129101746&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.26.0 (1).mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/3/37/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.26.0_%281%29.mp3/revision/latest?cb=20260405095236&path-prefix=ru' }, { n: 'Тема главного меню 0.26.0 (2).mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/d/db/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.26.0_%282%29.mp3/revision/latest?cb=20260405095258&path-prefix=ru' }] },
+  { v: '0.25.0', n: 'Sunstrike', bg: 'https://static.wikia.nocookie.net/standoff-2/images/b/b8/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.25.0.png/revision/latest?cb=20250419134724&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.25.0 (1).mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/6/63/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.25.0_%281%29.mp3/revision/latest?cb=20260405123256&path-prefix=ru' }, { n: 'Тема главного меню 0.25.0 (2).mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/9/9d/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.25.0_%282%29.mp3/revision/latest?cb=20260405123326&path-prefix=ru' }, { n: 'Тема главного меню 0.25.0 (3).mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/c/c0/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.25.0_%283%29.mp3/revision/latest?cb=20260405123400&path-prefix=ru' }] },
+  { v: '0.24.0', n: 'Space Vision', bg: 'https://static.wikia.nocookie.net/standoff-2/images/f/f5/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.24.0.png/revision/latest?cb=20251129101323&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.24.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/8/88/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.24.0.mp3/revision/latest?cb=20260405151754&path-prefix=ru' }] },
+  { v: '0.23.0', n: 'Fireborn', bg: 'https://static.wikia.nocookie.net/standoff-2/images/b/b8/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.23.0.png/revision/latest?cb=20251129100054&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.23.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/9/94/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.23.0.mp3/revision/latest?cb=20260405160305&path-prefix=ru' }] },
+  { v: '0.22.0', n: 'Hot Winter Party 2023', bg: 'https://static.wikia.nocookie.net/standoff-2/images/1/12/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.22.0.png/revision/latest?cb=20251129095722&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.11.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/7/78/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.11.0.mp3/revision/latest?cb=20260407031641&path-prefix=ru' }] },
+  { v: '0.21.0', n: 'Project Pandora', bg: 'https://static.wikia.nocookie.net/standoff-2/images/2/28/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.21.0.png/revision/latest?cb=20251129095112&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.11.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/7/78/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.11.0.mp3/revision/latest?cb=20260407031641&path-prefix=ru' }] },
+  { v: '0.20.0', n: 'Legends', bg: 'https://static.wikia.nocookie.net/standoff-2/images/c/c4/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.20.0.png/revision/latest?cb=20250501120456&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.11.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/7/78/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.11.0.mp3/revision/latest?cb=20260407031641&path-prefix=ru' }] },
+  { v: '0.19.0', n: '5 Years', bg: 'https://static.wikia.nocookie.net/standoff-2/images/9/91/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.19.0.png/revision/latest?cb=20251129094345&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.11.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/7/78/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.11.0.mp3/revision/latest?cb=20260407031641&path-prefix=ru' }] },
+  { v: '0.18.0', n: 'Winter Fun 2022', bg: 'https://static.wikia.nocookie.net/standoff-2/images/f/f2/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.18.0.png/revision/latest?cb=20251129093949&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.11.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/7/78/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.11.0.mp3/revision/latest?cb=20260407031641&path-prefix=ru' }] },
+  { v: '0.17.0', n: 'Cursed Souls', bg: 'https://static.wikia.nocookie.net/standoff-2/images/c/c6/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.17.0.png/revision/latest?cb=20251129093713&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.11.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/7/78/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.11.0.mp3/revision/latest?cb=20260407031641&path-prefix=ru' }] },
+  { v: '0.16.0', n: 'Dragon Rise', bg: 'https://static.wikia.nocookie.net/standoff-2/images/c/c9/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.16.0.png/revision/latest?cb=20250331004044&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.11.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/7/78/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.11.0.mp3/revision/latest?cb=20260407031641&path-prefix=ru' }] },
+  { v: '0.15.6', n: '4 Years', bg: 'https://static.wikia.nocookie.net/standoff-2/images/7/76/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.15.6.png/revision/latest?cb=20251129105737&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.11.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/7/78/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.11.0.mp3/revision/latest?cb=20260407031641&path-prefix=ru' }] },
+  { v: '0.15.0', n: '«Little Helper» Protocol', bg: 'https://static.wikia.nocookie.net/standoff-2/images/0/0f/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.15.0.png/revision/latest?cb=20251129092947&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.11.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/7/78/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.11.0.mp3/revision/latest?cb=20260407031641&path-prefix=ru' }] },
+  { v: '0.14.0', n: 'Revival', bg: 'https://static.wikia.nocookie.net/standoff-2/images/7/74/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.14.0.png/revision/latest?cb=20250330230056&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.11.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/7/78/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.11.0.mp3/revision/latest?cb=20260407031641&path-prefix=ru' }] },
+  { v: '0.13.0', n: 'Project Z9', bg: 'https://static.wikia.nocookie.net/standoff-2/images/a/a8/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.13.0.png/revision/latest?cb=20250329163637&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.11.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/7/78/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.11.0.mp3/revision/latest?cb=20260407031641&path-prefix=ru' }] },
+  { v: '0.12.0', n: 'New Year Madness 2020', bg: 'https://static.wikia.nocookie.net/standoff-2/images/8/87/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.12.0.png/revision/latest?cb=20251129092312&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.11.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/7/78/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.11.0.mp3/revision/latest?cb=20260407031641&path-prefix=ru' }] },
+  { v: '0.11.0', n: 'Competitive', bg: 'https://static.wikia.nocookie.net/standoff-2/images/e/e7/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.11.0.png/revision/latest?cb=20251129091816&path-prefix=ru', top: 0.22, mid: 0.4, tr: [{ n: 'Тема главного меню 0.11.0.mp3', u: 'https://static.wikia.nocookie.net/standoff-2/images/7/78/%D0%A2%D0%B5%D0%BC%D0%B0_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.11.0.mp3/revision/latest?cb=20260407031641&path-prefix=ru' }] }
+];
+
+var MENU_THEME_KEY = 'vlal-menu-theme';
+var MENU_TRACK_KEY = 'vlal-menu-track';
+var MENU_MUSIC_KEY = 'vlal-music';
+var MENU_DEFAULT_THEME = '1.1.0';
+var menuTheme = MENU_DEFAULT_THEME;
+var menuTrack = 0;
+var menuMusicOn = true;
+var menuAudio = null;
+var menuAudioArmed = false;
+var settingsPane = 'appearance';
+
+function storageGet(key){
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+function storageSet(key, value){
+  try { localStorage.setItem(key, value); } catch (e) { /* приватный режим */ }
+}
+
+function menuThemeById(v){
+  for (var i = 0; i < MENU_THEMES.length; i++){
+    if (MENU_THEMES[i].v === v) return MENU_THEMES[i];
+  }
+  return null;
+}
+
+/* Превью и фон — уменьшенные копии с вики: полный фон весит мегабайты,
+   а карточке хватает 320 px. */
+function themeThumb(url, width){
+  if (!url || url.indexOf('/scale-to-width-down/') >= 0) return url;
+  return url.replace('/revision/latest', '/revision/latest/scale-to-width-down/' + width);
+}
+
+function currentMenuTrack(){
+  var t = menuThemeById(menuTheme);
+  if (!t || !t.tr.length) return null;
+  if (menuTrack < 0 || menuTrack >= t.tr.length) menuTrack = 0;
+  return t.tr[menuTrack];
+}
+
+function menuCanPlay(audio){
+  try { return !!(audio.canPlayType && audio.canPlayType('audio/mpeg')); }
+  catch (e) { return false; }
+}
+
+function applyMenuTheme(v, opts){
+  opts = opts || {};
+  var t = menuThemeById(v) || menuThemeById(MENU_DEFAULT_THEME) || MENU_THEMES[0];
+  menuTheme = t.v;
+  if (menuTrack < 0 || menuTrack >= t.tr.length) menuTrack = 0;
+
+  var root = document.documentElement;
+  root.style.setProperty('--so-pagebg', 'url("' + themeThumb(t.bg, 1280) + '")');
+  root.style.setProperty('--so-pagebg-top', String(t.top));
+  root.style.setProperty('--so-pagebg-mid', String(t.mid));
+
+  if (!opts.silent){
+    storageSet(MENU_THEME_KEY, menuTheme);
+    storageSet(MENU_TRACK_KEY, String(menuTrack));
+  }
+  syncThemeCards();
+  if (!opts.noMusic) playMenuMusic();
+}
+
+function selectMenuTheme(v){
+  var t = menuThemeById(v);
+  if (!t) return;
+  if (t.v !== menuTheme) menuTrack = 0;
+  applyMenuTheme(t.v);
+}
+
+function selectMenuTrack(i){
+  var t = menuThemeById(menuTheme);
+  if (!t) return;
+  i = Number(i);
+  if (isNaN(i) || i < 0 || i >= t.tr.length) i = 0;
+  menuTrack = i;
+  storageSet(MENU_TRACK_KEY, String(menuTrack));
+  syncThemeCards();
+  playMenuMusic();
+}
+
+function playMenuMusic(){
+  if (!menuMusicOn) return;
+  var tr = currentMenuTrack();
+  if (!tr) return;
+
+  if (!menuAudio){
+    menuAudio = new Audio();
+    menuAudio.loop = true;
+    menuAudio.volume = 0.35;
+    menuAudio.preload = 'none';
+  }
+  if (menuAudio.getAttribute('src') !== tr.u) menuAudio.setAttribute('src', tr.u);
+
+  /* jsdom и браузеры без mp3 не умеют play(): молча ждём, без шума в консоли. */
+  if (!menuCanPlay(menuAudio)) return;
+
+  var p = null;
+  try { p = menuAudio.play(); } catch (e) { p = null; }
+  if (p && typeof p.catch === 'function'){
+    /* Автозапуск запрещён до первого касания — сыграем на нём. */
+    p.catch(function(){ armMenuAudio(); });
+  }
+}
+
+/* Браузеры не дают автозапуск до первого жеста. Один раз слушаем страницу
+   и включаем музыку, если тумблер не выключен. */
+function armMenuAudio(){
+  if (menuAudioArmed) return;
+  menuAudioArmed = true;
+  var once = function(){
+    document.removeEventListener('pointerdown', once, true);
+    document.removeEventListener('keydown', once, true);
+    document.removeEventListener('touchstart', once, true);
+    menuAudioArmed = false;
+    if (menuMusicOn) playMenuMusic();
+  };
+  document.addEventListener('pointerdown', once, true);
+  document.addEventListener('keydown', once, true);
+  document.addEventListener('touchstart', once, true);
+}
+
+function setMenuMusic(on){
+  menuMusicOn = !!on;
+  storageSet(MENU_MUSIC_KEY, menuMusicOn ? '1' : '0');
+  var cb = $('set-music');
+  if (cb) cb.checked = menuMusicOn;
+  if (menuMusicOn) playMenuMusic();
+  else if (menuAudio) menuAudio.pause();
+}
+
+function syncThemeCards(){
+  var grid = $('set-themes');
+  if (!grid) return;
+  Array.prototype.forEach.call(grid.querySelectorAll('[data-theme]'), function(card){
+    var on = card.getAttribute('data-theme') === menuTheme;
+    card.classList.toggle('is-on', on);
+    var pick = card.querySelector('[data-theme-pick]');
+    if (pick) pick.setAttribute('aria-pressed', String(on));
+    var row = card.querySelector('.so-thm__tr');
+    if (row) row.hidden = !on;
+    Array.prototype.forEach.call(card.querySelectorAll('[data-track]'), function(b){
+      var sel = on && Number(b.getAttribute('data-track')) === menuTrack;
+      b.classList.toggle('is-on', sel);
+      b.setAttribute('aria-pressed', String(sel));
+    });
+  });
+}
+
+function renderThemeCards(){
+  var grid = $('set-themes');
+  if (!grid) return;
+
+  var html = '';
+  for (var i = 0; i < MENU_THEMES.length; i++){
+    var t = MENU_THEMES[i];
+    var count = t.tr.length;
+    var badge = count + (count === 1 ? ' тема' : ' темы');
+    var zbt = (t.v === '0.36.3' || t.v === '0.37.3')
+      ? '<span class="so-thm__badge">ЗБТ</span>' : '';
+    var tracks = '';
+    if (count > 1){
+      tracks = '<div class="so-thm__tr" hidden>';
+      for (var j = 0; j < count; j++){
+        tracks += '<button class="so-thm__trb" type="button" data-track="' + j +
+          '" aria-pressed="false">№' + (j + 1) + '</button>';
+      }
+      tracks += '</div>';
+    }
+    html += '<article class="so-thm" data-theme="' + escHtml(t.v) + '">' +
+      '<button class="so-thm__pick" type="button" data-theme-pick="' +
+        escHtml(t.v) + '" aria-pressed="false">' +
+        '<span class="so-thm__art">' +
+          '<img src="' + escHtml(themeThumb(t.bg, 320)) + '" alt="" loading="lazy"' +
+            ' decoding="async" onerror="this.remove()">' +
+          '<span class="so-thm__tick" aria-hidden="true">✓</span>' +
+        '</span>' +
+        '<span class="so-thm__body">' +
+          '<span class="so-thm__v">' + escHtml(t.v) + '</span>' +
+          '<span class="so-thm__n">' + escHtml(t.n) + '</span>' +
+          '<span class="so-thm__meta"><span class="so-thm__badge">' + badge + '</span>' +
+            zbt + '</span>' +
+        '</span>' +
+      '</button>' + tracks + '</article>';
+  }
+  grid.innerHTML = html;
+  syncThemeCards();
+}
+
+function showSettingsPane(id){
+  if (id !== 'account' && id !== 'appearance') id = 'appearance';
+  settingsPane = id;
+
+  var nav = $('set-nav');
+  if (nav){
+    Array.prototype.forEach.call(nav.querySelectorAll('[data-set-pane-btn]'), function(b){
+      b.setAttribute('aria-selected',
+        String(b.getAttribute('data-set-pane-btn') === id));
+    });
+  }
+  Array.prototype.forEach.call(
+    document.querySelectorAll('#view-settings [data-set-pane]'), function(pane){
+      pane.hidden = pane.getAttribute('data-set-pane') !== id;
+    });
+}
+
+function renderSettingsAccount(){
+  var inn = $('set-acc-in');
+  var out = $('set-acc-out');
+  if (!inn || !out) return;
+
+  inn.hidden = !me;
+  out.hidden = !!me;
+  if (!me) return;
+
+  var n = $('set-nick');
+  var i = $('set-id');
+  if (n) n.innerHTML = nickWithBadge(me.nick, me.admin === true);
+  if (i) i.textContent = idLine(me.displayId, me.id);
+  setAvatar('set-avatar', 'set-avatar-fb');
+}
+
+function renderSettings(){
+  renderThemeCards();
+  var music = $('set-music');
+  if (music) music.checked = menuMusicOn;
+  showSettingsPane(settingsPane);
+  renderSettingsAccount();
+}
+
+function initSettings(){
+  var saved = storageGet(MENU_THEME_KEY);
+  var t = menuThemeById(saved) || menuThemeById(MENU_DEFAULT_THEME) || MENU_THEMES[0];
+  menuTheme = t.v;
+
+  var savedTrack = parseInt(storageGet(MENU_TRACK_KEY), 10);
+  menuTrack = isNaN(savedTrack) ? 0 : savedTrack;
+  if (menuTrack < 0 || menuTrack >= t.tr.length) menuTrack = 0;
+  menuMusicOn = storageGet(MENU_MUSIC_KEY) !== '0';
+
+  applyMenuTheme(menuTheme, { silent: true, noMusic: true });
+  renderThemeCards();
+
+  var music = $('set-music');
+  if (music) music.checked = menuMusicOn;
+
+  var nav = $('set-nav');
+  if (nav) nav.addEventListener('click', function(e){
+    var b = e.target && e.target.closest ? e.target.closest('[data-set-pane-btn]') : null;
+    if (b) showSettingsPane(b.getAttribute('data-set-pane-btn'));
+  });
+
+  var grid = $('set-themes');
+  if (grid) grid.addEventListener('click', function(e){
+    var trb = e.target && e.target.closest ? e.target.closest('[data-track]') : null;
+    if (trb){ selectMenuTrack(trb.getAttribute('data-track')); return; }
+    var pick = e.target && e.target.closest ? e.target.closest('[data-theme-pick]') : null;
+    if (pick) selectMenuTheme(pick.getAttribute('data-theme-pick'));
+  });
+
+  if (music) music.addEventListener('change', function(){
+    setMenuMusic(music.checked);
+  });
+
+  var gear = $('side-settings');
+  if (gear) gear.addEventListener('click', function(){
+    closeSide();
+    if (location.hash === '#/settings') applyRoute();
+    else location.hash = '#/settings';
+  });
+
+  armMenuAudio();
+  if (menuMusicOn) playMenuMusic();
 }
 
 /* ── страница #/profile ── */
@@ -8215,7 +8735,6 @@ function loadMatch(id){
   var missing = $('mt-missing');
   if (!screen || !loading || !missing) return;
 
-  setPageArt('view-match', '', '');
   loading.hidden = false;
   screen.hidden = true;
   missing.hidden = true;
@@ -8267,15 +8786,6 @@ function mapArtFor(modeId, level){
   return '';
 }
 
-/* Фон страницы комнаты/матча — арт текущей карты. Нет арта — тёмный фон. */
-function setPageArt(viewId, modeId, map){
-  var v = $(viewId);
-  if (!v) return;
-  var url = modeId ? mapArtFor(modeId, map) : '';
-  if (url) v.style.setProperty('--so-pagebg', 'url("' + url + '")');
-  else v.style.removeProperty('--so-pagebg');
-}
-
 /* Общий баннер комнаты и матча. Нет картинки — тот же блок на градиенте
    по хэшу режима, поэтому вёрстка не проседает и без Fandom. */
 function msArtHtml(o){
@@ -8305,7 +8815,6 @@ function renderMatchPage(m){
   var screen = $('mt-screen');
   if (!screen) return;
 
-  setPageArt('view-match', m.mode, m.map);
   var groups = matchPlayerGroups(m.players || []);
 
   var winnerText = m.winner === 'DRAW' ? 'ничья'
@@ -8448,7 +8957,6 @@ function loadRoom(number){
   var missing = $('rm-missing');
   if (!screen || !loading || !missing) return;
 
-  if (!number || roomShownNumber !== number) setPageArt('view-room', '', '');
   stopRoomPolling();
   var seq = ++roomLoadSeq;
 
@@ -8519,7 +9027,6 @@ function renderRoomPage(r){
   var screen = $('rm-screen');
   if (!screen) return;
 
-  setPageArt('view-room', r.mode, r.map);
   var groups = matchPlayerGroups(r.players || []);
   var finished = r.state === 'finished';
   var winner = finished
@@ -9576,6 +10083,7 @@ var playView = $('view-play');
 var profileView = $('view-profile');
 var topView = $('view-top');
 var adminView = $('view-admin');
+var settingsView = $('view-settings');
 var reportsView = $('view-reports');
 var administrationView = $('view-administration');
 var playerView = $('view-player');
@@ -9748,7 +10256,7 @@ function renderHomeStatus(res){
   applyPublicAccess(res.data);
   var down = res.data.gameListening === false;
   ['so-dot', 'so-dot-hero', 'so-dot-docs', 'so-dot-play', 'so-dot-profile',
-   'so-dot-top', 'so-dot-room'].forEach(function(id){
+   'so-dot-top', 'so-dot-settings', 'so-dot-room'].forEach(function(id){
     var el = $(id);
     if (el) el.classList.toggle('so-online__dot--off', down);
   });
@@ -9869,6 +10377,8 @@ function currentRoute(){
   /* #/room/<n> — публичная живая страница комнаты, без входа по коду. */
   if (h === 'room' || h.indexOf('room/') === 0) return 'room';
   if (h === 'admin' || h.indexOf('admin/') === 0) return 'admin';
+  /* #/settings — оформление сайта и аккаунт, доступно без входа. */
+  if (h === 'settings' || h.indexOf('settings/') === 0) return 'settings';
   if (h === 'docs' || h.indexOf('docs/') === 0) return 'docs';
   if (h === 'reports' || h.indexOf('reports/') === 0 || h.indexOf('reports?') === 0) return 'reports';
   if (h === 'administration' || h.indexOf('administration/') === 0 ||
@@ -9880,7 +10390,7 @@ function currentRoute(){
 
 function applyRoute(){
   if (!homeView || !playView || !docsView || !profileView || !topView ||
-      !adminView || !reportsView || !administrationView || !playerView ||
+      !adminView || !settingsView || !reportsView || !administrationView || !playerView ||
       !matchView || !roomView) return;
 
   // Старые ссылки #/player/<id> — на новый адрес #/profile/<id>. Одна замена,
@@ -9901,18 +10411,20 @@ function applyRoute(){
   var onProfile = route === 'profile';
   var onTop = route === 'top';
   var onAdmin = route === 'admin';
+  var onSettings = route === 'settings';
   var onReports = route === 'reports';
   var onAdministration = route === 'administration';
   var onPlayer = route === 'player';
   var onMatch = route === 'match';
   var onRoom = route === 'room';
   homeView.hidden = onPlay || onDocs || onProfile || onTop || onAdmin ||
-    onReports || onAdministration || onPlayer || onMatch || onRoom;
+    onSettings || onReports || onAdministration || onPlayer || onMatch || onRoom;
   docsView.hidden = !onDocs;
   playView.hidden = !onPlay;
   profileView.hidden = !onProfile;
   topView.hidden = !onTop;
   adminView.hidden = !onAdmin;
+  settingsView.hidden = !onSettings;
   reportsView.hidden = !onReports;
   administrationView.hidden = !onAdministration;
   playerView.hidden = !onPlayer;
@@ -9929,6 +10441,8 @@ function applyRoute(){
   }
   /* Админка всегда переспрашивает сервер: сессия могла умереть с рестартом. */
   if (onAdmin) loadAdminState();
+  /* Настройки пересобирают карточки: выбор мог измениться в другой вкладке. */
+  if (onSettings) renderSettings();
   /* Жалобы, список админов и публичный профиль — каждый раз с сервера. */
   if (onReports) renderReportsPage();
   if (onAdministration) loadAdministration();
@@ -9947,8 +10461,8 @@ function applyRoute(){
       jump.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
     });
   }
-  if (!onPlay && !onDocs && !onProfile && !onTop && !onAdmin && !onReports &&
-      !onAdministration && !onPlayer){
+  if (!onPlay && !onDocs && !onProfile && !onTop && !onAdmin && !onSettings &&
+      !onReports && !onAdministration && !onPlayer){
     var anchor = route === 'how' ? $('sec-how') : null;
     if (anchor){
       /* ждём кадр: hidden только что снялся, размеры ещё считаются */
@@ -9963,9 +10477,9 @@ function applyRoute(){
     window.scrollTo(0, 0);
   }
   enterView(onDocs ? docsView : onPlay ? playView : onProfile ? profileView :
-    onTop ? topView : onAdmin ? adminView : onReports ? reportsView :
-    onAdministration ? administrationView : onPlayer ? playerView :
-    onMatch ? matchView : onRoom ? roomView : homeView);
+    onTop ? topView : onAdmin ? adminView : onSettings ? settingsView :
+    onReports ? reportsView : onAdministration ? administrationView :
+    onPlayer ? playerView : onMatch ? matchView : onRoom ? roomView : homeView);
   syncHeroVideo();
 }
 
@@ -10110,6 +10624,7 @@ function initDocsNav(){
 
 /* ── старт главной ── */
 applySelect();
+initSettings();
 applyRoute();
 fillMarquee();
 initDocsNav();
@@ -10125,6 +10640,16 @@ if (typeof window !== 'undefined') {
     MAX_PLAYERS: MAX_PLAYERS,
     renderRooms: renderRooms, renderMaps: renderMaps, buildSelects: buildSelects,
     switchTab: switchTab, createRoom: createRoom, setTheme: setTheme,
+    MENU_THEMES: MENU_THEMES, menuThemeById: menuThemeById, themeThumb: themeThumb,
+    applyMenuTheme: applyMenuTheme, selectMenuTheme: selectMenuTheme,
+    selectMenuTrack: selectMenuTrack, setMenuMusic: setMenuMusic,
+    renderThemeCards: renderThemeCards, renderSettings: renderSettings,
+    showSettingsPane: showSettingsPane, initSettings: initSettings,
+    get menuTheme(){ return menuTheme; },
+    get menuTrack(){ return menuTrack; },
+    get menuMusicOn(){ return menuMusicOn; },
+    get menuAudioSrc(){ return menuAudio ? (menuAudio.getAttribute('src') || '') : ''; },
+    get settingsPane(){ return settingsPane; },
     joinCmd: joinCmd, describeError: describeError,
     showJoinModal: showJoinModal, closeJoinModal: closeJoinModal,
     login: login, logout: logout, loadMe: loadMe, renderProfile: renderProfile,
