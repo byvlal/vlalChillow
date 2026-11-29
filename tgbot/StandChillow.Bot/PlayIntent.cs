@@ -13,9 +13,11 @@ namespace StandChillow.Bot;
 /// битый или отсутствующий файл не ломает бота, он берёт встроенный.
 /// </para>
 /// <para>
-/// Три уровня: точные слова (формы глаголов, сленг, латиница), стемы для длинных
-/// хвостов («заруб» → «зарубимся») и фразы целиком. Отрицания проверяются первыми:
-/// «не хочу играть» не должно срабатывать как «хочу играть».
+/// Достаточно одного знакомого слова в любом месте сообщения: «создайте», «катка»,
+/// «го», «лобби» — уже просьба. Служебные слова из секции <c>[weak]</c> («есть»,
+/// «кто», «сейчас») сами по себе не считаются, иначе бот отвечал бы на «сейчас приду»;
+/// внутри фраз они работают. Отрицания проверяются первыми: «не хочу играть» не
+/// должно срабатывать как «хочу играть».
 /// </para>
 /// </remarks>
 internal sealed class PlayIntent
@@ -77,7 +79,7 @@ internal sealed class PlayIntent
     }
 
     /// <summary>
-    /// Разобрать файл словаря. Секции: <c>[words]</c>, <c>[stems]</c>,
+    /// Разобрать файл словаря. Секции: <c>[words]</c>, <c>[weak]</c>, <c>[stems]</c>,
     /// <c>[phrases]</c>, <c>[negatives]</c>; <c>#</c> — комментарий.
     /// </summary>
     public static PlayIntent Parse(string text)
@@ -112,6 +114,12 @@ internal sealed class PlayIntent
                         words.Add(word);
                     break;
 
+                case "weak":
+                    // Служебные слова («есть», «кто», «сейчас»): сами по себе не просьба,
+                    // иначе бот отвечал бы на «сейчас приду». Внутри фраз они работают —
+                    // фразы сравниваются как готовые строки, а не по отдельным словам.
+                    break;
+
                 case "stems":
                     foreach (var stem in normalized.Split(' '))
                     {
@@ -135,8 +143,16 @@ internal sealed class PlayIntent
     }
 
     /// <summary>Это сообщение — просьба поиграть?</summary>
-    public bool Matches(string? text)
+    public bool Matches(string? text) => Matches(text, out _);
+
+    /// <summary>
+    /// То же, но ещё и говорит, за что зацепился: слово, стем или фраза. Нужно для
+    /// журнала — чтобы «бот молчит» разбиралось по факту, а не на глаз.
+    /// </summary>
+    public bool Matches(string? text, out string? matched)
     {
+        matched = null;
+
         if (string.IsNullOrWhiteSpace(text) || text.Length > MaxTextLength)
             return false;
 
@@ -156,20 +172,28 @@ internal sealed class PlayIntent
         foreach (var phrase in _phrases)
         {
             if (padded.Contains(" " + phrase + " ", StringComparison.Ordinal))
+            {
+                matched = phrase;
                 return true;
+            }
         }
 
         foreach (var token in normalized.Split(' '))
         {
             if (_words.Contains(token))
+            {
+                matched = token;
                 return true;
+            }
 
             foreach (var stem in _stems)
             {
-                if (token.Length > stem.Length
+                // Стем засчитывается и сам по себе: «напарник» — уже просьба.
+                if (token.Length >= stem.Length
                     && token.Length <= stem.Length + MaxStemTail
                     && token.StartsWith(stem, StringComparison.Ordinal))
                 {
+                    matched = stem + "*";
                     return true;
                 }
             }

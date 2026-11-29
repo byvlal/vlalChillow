@@ -85,22 +85,74 @@ public sealed class BotStoreChatsTests : IDisposable
     [Fact]
     public void Rooms_AreRememberedOnce_AndSurviveReopen()
     {
+        var first = new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero);
+        var second = first.AddMinutes(5);
+
         using (var store = new BotStore(_db))
         {
             store.EnsureCreated();
-            store.RememberRoom(1);
-            store.RememberRoom(1);
-            store.RememberRoom(2);
+            store.RememberRoom(1, first);
+            store.RememberRoom(1, first);
+            store.RememberRoom(2, second);
         }
 
         using (var store = new BotStore(_db))
         {
             store.EnsureCreated();
-            var known = store.KnownRoomNumbers();
+            var known = store.KnownRooms();
             Assert.Equal(2, known.Count);
-            Assert.Contains(1, known);
-            Assert.Contains(2, known);
+            Assert.Contains((1, first.ToUniversalTime().ToString("O")), known);
+            Assert.Contains((2, second.ToUniversalTime().ToString("O")), known);
         }
+    }
+
+    /// <summary>
+    /// Номер комнаты — это слот, он переиспользуется. Новая комната в том же слоте
+    /// должна считаться новой, иначе бот молчит про неё (так и случилось в бою).
+    /// </summary>
+    [Fact]
+    public void SameSlot_NewRoom_IsNotConsideredAnnounced()
+    {
+        var first = new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero);
+        var again = first.AddMinutes(10);
+
+        using var store = new BotStore(_db);
+        store.EnsureCreated();
+
+        store.RememberRoom(1, first);
+
+        var known = store.KnownRooms();
+        Assert.Contains((1, first.ToUniversalTime().ToString("O")), known);
+        Assert.DoesNotContain((1, again.ToUniversalTime().ToString("O")), known);
+    }
+
+    /// <summary>Старая база: announced_rooms знал только номер — таблица пересоздаётся.</summary>
+    [Fact]
+    public void OldAnnouncedRoomsTable_IsMigrated()
+    {
+        using (var connection = new SqliteConnection($"Data Source={_db}"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                CREATE TABLE announced_rooms (
+                    number        INTEGER NOT NULL PRIMARY KEY,
+                    announced_utc TEXT    NOT NULL
+                );
+                INSERT INTO announced_rooms VALUES (7, '2026-11-01T00:00:00+00:00');
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        using var store = new BotStore(_db);
+        store.EnsureCreated();
+
+        // История сброшена: первый опрос после старта всё равно знакомится заново.
+        Assert.Empty(store.KnownRooms());
+
+        var now = new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero);
+        store.RememberRoom(7, now);
+        Assert.Single(store.KnownRooms());
     }
 
     [Fact]

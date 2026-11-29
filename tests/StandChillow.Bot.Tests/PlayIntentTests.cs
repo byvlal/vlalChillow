@@ -51,6 +51,65 @@ public sealed class PlayIntentTests
     [InlineData("poigrat gon")]
     public void LatinTranslit(string text) => Assert.True(Dictionary.Matches(text), text);
 
+    /// <summary>
+    /// Одно слово — уже повод ответить. Владелец пишет «создайте», «катка», «лобби»
+    /// без всякой обёртки, и бот обязан это увидеть.
+    /// </summary>
+    [Theory]
+    [InlineData("создайте")]
+    [InlineData("катка")]
+    [InlineData("катку")]
+    [InlineData("лобби")]
+    [InlineData("играть")]
+    [InlineData("поиграть")]
+    [InlineData("го")]
+    [InlineData("заходите")]
+    [InlineData("залетайте")]
+    [InlineData("пати")]
+    [InlineData("кс")]
+    [InlineData("дуэль")]
+    [InlineData("дезматч")]
+    [InlineData("ранкед")]
+    [InlineData("напарник")]
+    [InlineData("игроки")]
+    public void SingleWord(string text) => Assert.True(Dictionary.Matches(text), text);
+
+    /// <summary>Два-три знакомых слова в любом порядке, без готовой фразы в словаре.</summary>
+    [Theory]
+    [InlineData("кто играть")]
+    [InlineData("го играть")]
+    [InlineData("играть кто")]
+    [InlineData("катка кто")]
+    [InlineData("кто в катку")]
+    [InlineData("народ го")]
+    [InlineData("нужны игроки срочно")]
+    public void WordCombination(string text) => Assert.True(Dictionary.Matches(text), text);
+
+    /// <summary>
+    /// Знакомое слово в постороннем сообщении — всё равно повод ответить:
+    /// так просил владелец, даже если реплика не про игру.
+    /// </summary>
+    [Theory]
+    [InlineData("вчера купил новый скин, го в кс позже")]
+    [InlineData("сервер лагает, катка невозможна")]
+    [InlineData("я на работе, но вечером лобби")]
+    public void KnownWordInOtherContext(string text) =>
+        Assert.True(Dictionary.Matches(text), text);
+
+    /// <summary>
+    /// Служебные слова сами по себе — не просьба. Иначе бот отвечал бы на «сейчас
+    /// приду» и «есть?», и его бы выключили.
+    /// </summary>
+    [Theory]
+    [InlineData("сейчас приду")]
+    [InlineData("есть?")]
+    [InlineData("кто?")]
+    [InlineData("всё норм")]
+    [InlineData("можно я завтра")]
+    [InlineData("нужно купить хлеба")]
+    public void GlueWordsAlone_DoNotTrigger(string text) =>
+        Assert.False(Dictionary.Matches(text), text);
+
     [Fact]
     public void StemsCoverLongEndings()
     {
@@ -85,6 +144,27 @@ public sealed class PlayIntentTests
     {
         var text = new string('а', 2001);
         Assert.False(Dictionary.Matches(text));
+    }
+
+    [Fact]
+    public void ReportsWhatMatched()
+    {
+        Assert.True(Dictionary.Matches("го катку", out var word));
+        Assert.False(string.IsNullOrWhiteSpace(word));
+
+        Assert.False(Dictionary.Matches("привет как дела", out var nothing));
+        Assert.Null(nothing);
+    }
+
+    [Fact]
+    public void Stem_MatchesWithoutEnding()
+    {
+        // Стем засчитывается и сам: «напарник» — уже просьба, без «-а/-ов».
+        var custom = PlayIntent.Parse("[stems]\nнапарник\n");
+        Assert.True(custom.Matches("напарник"));
+        Assert.True(custom.Matches("напарников"));
+        Assert.False(custom.Matches("напа"));
+        Assert.False(custom.Matches("комната"));
     }
 
     // ── разбор файла ────────────────────────────────────────────────────────

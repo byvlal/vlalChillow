@@ -35,8 +35,7 @@ public sealed partial class TelegramBot
     private readonly OutgoingRateLimiter _limiter = new();
     private readonly ConcurrentDictionary<long, UserState> _states = new();
     private readonly ConcurrentDictionary<long, SemaphoreSlim> _locks = new();
-    private readonly ConcurrentDictionary<long, DateTime> _groupReplyAt = new();
-    private readonly ConcurrentDictionary<(long Chat, long User), DateTime> _groupUserAt = new();
+    private readonly GroupRateLimiter _groupLimiter;
     private readonly PlayIntent _playIntent;
     private string? _botUsername;
     private long _botId;
@@ -47,6 +46,8 @@ public sealed partial class TelegramBot
         _config = config;
         _store = store;
         _panel = panel;
+        _groupLimiter = new GroupRateLimiter(
+            config.GroupReplyCooldown, config.GroupUserCooldown, config.GroupRepeatCooldown);
         _playIntent = PlayIntent.Load(config.DataDirectory, Log);
         Log($"словарь «хочу поиграть»: {_playIntent.WordCount} слов, " +
             $"{_playIntent.PhraseCount} фраз");
