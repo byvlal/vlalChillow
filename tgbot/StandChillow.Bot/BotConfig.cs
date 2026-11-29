@@ -55,7 +55,7 @@ public sealed class BotConfig
         Path.GetDirectoryName(Path.GetFullPath(DbPath)) ?? ".";
 
     /// <summary>Как часто бот сверяет список комнат для анонсов.</summary>
-    public TimeSpan AnnouncePoll { get; init; } = TimeSpan.FromSeconds(15);
+    public TimeSpan AnnouncePoll { get; init; } = TimeSpan.FromSeconds(1);
 
     /// <summary>Пауза между ответами на «хочу играть» в одном чате.</summary>
     public TimeSpan GroupReplyCooldown { get; init; } = TimeSpan.FromSeconds(3);
@@ -169,7 +169,7 @@ public sealed class BotConfig
             TimeZoneId = tzId,
             ApiTimeout = TimeSpan.FromSeconds(timeout),
             AnnouncePoll = TimeSpan.FromSeconds(
-                Math.Clamp(ParseInt(get("BOT_ANNOUNCE_POLL_SEC"), 15), 5, 600)),
+                Math.Clamp(ParseInt(get("BOT_ANNOUNCE_POLL_SEC"), 1), 1, 600)),
             GroupReplyCooldown = TimeSpan.FromSeconds(
                 Math.Clamp(ParseInt(get("BOT_GROUP_REPLY_COOLDOWN_SEC"), 3), 0, 86400)),
             GroupUserCooldown = TimeSpan.FromSeconds(

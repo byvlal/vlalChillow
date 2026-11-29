@@ -162,27 +162,51 @@ public sealed partial class TelegramBot
 
     private async Task AnnounceLoopAsync(CancellationToken ct)
     {
+        // Первый опрос — знакомство: всё, что уже стоит, запоминаем молча, иначе после
+        // перезапуска бот завалит группы старыми комнатами.
         var firstPoll = true;
+        var attempts = new Dictionary<(int, string), int>();
 
         while (!ct.IsCancellationRequested)
         {
             try
             {
                 var rooms = await _panel.GetRoomsAsync(null, ct);
-                var known = _store.KnownRoomNumbers();
+                var known = _store.KnownRooms();
+                var chats = _store.ListChats();
 
                 foreach (var room in rooms.Rooms)
                 {
-                    if (known.Contains(room.Number))
+                    var action = RoomPlan.Decide(room, known, chats.Count, firstPoll);
+                    if (action == RoomAction.Skip)
                         continue;
 
-                    _store.RememberRoom(room.Number);
-
-                    // Первый опрос — только знакомство: старые комнаты не анонсируем.
-                    if (firstPoll)
+                    var key = RoomPlan.Key(room);
+                    if (action == RoomAction.Remember)
+                    {
+                        _store.RememberRoom(room.Number, room.CreatedUtc);
                         continue;
+                    }
 
-                    await AnnounceRoomAsync(room, ct);
+                    var sent = await AnnounceRoomAsync(room, chats, ct);
+                    if (sent > 0)
+                    {
+                        _store.RememberRoom(room.Number, room.CreatedUtc);
+                        attempts.Remove(key);
+                        continue;
+                    }
+
+                    // Не ушло ни в одну группу: пробуем ещё, но не бесконечно.
+                    attempts.TryGetValue(key, out var tries);
+                    tries++;
+                    attempts[key] = tries;
+
+                    if (tries >= MaxAnnounceAttempts)
+                    {
+                        Log($"комната #{room.Number}: сдаюсь после {tries} попыток");
+                        _store.RememberRoom(room.Number, room.CreatedUtc);
+                        attempts.Remove(key);
+                    }
                 }
 
                 firstPoll = false;
@@ -207,15 +231,13 @@ public sealed partial class TelegramBot
         }
     }
 
-    private async Task AnnounceRoomAsync(RoomSummary room, CancellationToken ct)
-    {
-        var chats = _store.ListChats();
-        if (chats.Count == 0)
-        {
-            Log($"комната #{room.Number}: групп нет, анонс некуда слать");
-            return;
-        }
+    /// <summary>Сколько раз пробуем отправить анонс, прежде чем оставить комнату в покое.</summary>
+    private const int MaxAnnounceAttempts = 5;
 
+    /// <summary>Разослать анонс по группам. Возвращает, сколько групп приняло сообщение.</summary>
+    private async Task<int> AnnounceRoomAsync(
+        RoomSummary room, IReadOnlyList<BotChat> chats, CancellationToken ct)
+    {
         var text = RoomAnnouncement(room);
         var sent = 0;
 
@@ -237,6 +259,7 @@ public sealed partial class TelegramBot
         }
 
         Log($"комната #{room.Number}: анонс в {sent} из {chats.Count} групп");
+        return sent;
     }
 
     /// <summary>

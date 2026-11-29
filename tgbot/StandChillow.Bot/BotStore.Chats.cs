@@ -90,30 +90,35 @@ public sealed partial class BotStore
         return result;
     }
 
-    public void RememberRoom(int number)
+    /// <summary>
+    /// Запомнить комнату. Ключ — номер и время создания: номер слота переиспользуется,
+    /// и новая комната в освободившемся слоте не должна считаться старой.
+    /// </summary>
+    public void RememberRoom(int number, DateTimeOffset createdUtc)
     {
         using var connection = Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO announced_rooms (number, announced_utc)
-            VALUES ($n, $now)
-            ON CONFLICT(number) DO NOTHING;
+            INSERT INTO announced_rooms (number, created_utc, announced_utc)
+            VALUES ($n, $created, $now)
+            ON CONFLICT(number, created_utc) DO NOTHING;
             """;
         command.Parameters.AddWithValue("$n", number);
+        command.Parameters.AddWithValue("$created", createdUtc.ToUniversalTime().ToString("O"));
         command.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToString("O"));
         command.ExecuteNonQuery();
     }
 
-    public HashSet<int> KnownRoomNumbers()
+    public HashSet<(int Number, string Created)> KnownRooms()
     {
-        var result = new HashSet<int>();
+        var result = new HashSet<(int, string)>();
         using var connection = Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT number FROM announced_rooms;";
+        command.CommandText = "SELECT number, created_utc FROM announced_rooms;";
 
         using var reader = command.ExecuteReader();
         while (reader.Read())
-            result.Add(reader.GetInt32(0));
+            result.Add((reader.GetInt32(0), reader.GetString(1)));
 
         return result;
     }

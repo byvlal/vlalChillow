@@ -84,13 +84,39 @@ public sealed partial class BotStore : IDisposable
                     last_seen_utc  TEXT    NOT NULL
                 );
 
-                -- Комнаты, о которых бот уже написал: после перезапуска не повторяем.
+                -- Комнаты, о которых бот уже написал. Ключ — номер И время создания:
+                -- номер слота переиспользуется (1…64), поэтому по одному номеру
+                -- новая комната в освободившемся слоте считалась бы «уже объявленной».
                 CREATE TABLE IF NOT EXISTS announced_rooms (
-                    number         INTEGER NOT NULL PRIMARY KEY,
-                    announced_utc  TEXT    NOT NULL
+                    number         INTEGER NOT NULL,
+                    created_utc    TEXT    NOT NULL,
+                    announced_utc  TEXT    NOT NULL,
+                    PRIMARY KEY (number, created_utc)
                 );
                 """;
             command.ExecuteNonQuery();
+        }
+
+        // База прежнего бота: announced_rooms знал только номер. Пересоздаём таблицу —
+        // историю не жалко, при старте бот всё равно знакомится с текущими комнатами.
+        if (!HasColumn(connection, transaction, "announced_rooms", "created_utc"))
+        {
+            using var drop = connection.CreateCommand();
+            drop.Transaction = transaction;
+            drop.CommandText = "DROP TABLE IF EXISTS announced_rooms;";
+            drop.ExecuteNonQuery();
+
+            using var create = connection.CreateCommand();
+            create.Transaction = transaction;
+            create.CommandText = """
+                CREATE TABLE announced_rooms (
+                    number         INTEGER NOT NULL,
+                    created_utc    TEXT    NOT NULL,
+                    announced_utc  TEXT    NOT NULL,
+                    PRIMARY KEY (number, created_utc)
+                );
+                """;
+            create.ExecuteNonQuery();
         }
 
         transaction.Commit();
@@ -158,6 +184,25 @@ public sealed partial class BotStore : IDisposable
         while (reader.Read())
         {
             if (string.Equals(reader.GetString(1), "server_id", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Есть ли колонка в таблице (таблицы может не быть вовсе).</summary>
+    private static bool HasColumn(
+        SqliteConnection connection, SqliteTransaction transaction,
+        string table, string column)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = $"PRAGMA table_info({table});";
+
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase))
                 return true;
         }
 
