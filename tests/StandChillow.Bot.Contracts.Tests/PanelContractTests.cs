@@ -36,6 +36,7 @@ public sealed class PanelContractTests : IDisposable
     private readonly StatusSnapshotCache _status = new();
     private readonly MatchHistoryStore _history;
     private readonly ReportStore _reports;
+    private readonly PlayerStatsStore _stats;
 
     public PanelContractTests()
     {
@@ -47,6 +48,7 @@ public sealed class PanelContractTests : IDisposable
 
         _history = new MatchHistoryStore(Path.Combine(_dir, "matches.json"));
         _reports = new ReportStore(Path.Combine(_dir, "reports.json"));
+        _stats = new PlayerStatsStore(Path.Combine(_dir, "stats.json"));
         _status.Refresh(() => StatusJson);
     }
 
@@ -99,6 +101,7 @@ public sealed class PanelContractTests : IDisposable
                 IsAdminById = id => id == 1001,
                 CustomIdGet = id => id == 1000 ? "vlal" : null,
                 DefaultModeId = "Ranked2v2",
+                Stats = _stats,
             });
     }
 
@@ -148,6 +151,35 @@ public sealed class PanelContractTests : IDisposable
         Assert.True(ranked.Implemented);
         Assert.Contains("Prison 2x2", ranked.Levels);
         Assert.Contains(2, ranked.TeamSizes);
+    }
+
+    [Fact]
+    public async Task Leaderboard_ParsesAndKeepsOrder()
+    {
+        _stats.NoteKill(1000, "влал");
+        _stats.NoteKill(1000, "влал");
+        _stats.NoteDeath(1000, "влал");
+        _stats.NoteKill(1001, "a");
+
+        using var client = NewClient(NewRouter());
+
+        var top = await client.GetTopAsync("kills");
+        Assert.True(top.Ok);
+        Assert.Equal("kills", top.Sort);
+        Assert.Equal(2, top.Count);
+
+        var first = top.Players[0];
+        Assert.Equal(1, first.Place);
+        Assert.Equal(1000, first.Id);
+        Assert.Equal("влал", first.Nick);
+        Assert.Equal("vlal", first.DisplayId);
+        Assert.Equal(2, first.Kills);
+        Assert.Equal(1, first.Deaths);
+
+        var byKd = await client.GetTopAsync("kd");
+        Assert.Equal("kd", byKd.Sort);
+        Assert.Equal(1000, byKd.Players[0].Id);
+        Assert.Equal(2.0, byKd.Players[0].Kd, 3);
     }
 
     [Fact]

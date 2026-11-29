@@ -1,16 +1,34 @@
-using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 
 namespace StandChillow.Bot;
 
+/// <summary>Что бот делает с входящим текстом.</summary>
+internal enum MessageIntent
+{
+    /// <summary>Ничего: обычная реплика в личке или любое сообщение в группе.</summary>
+    Ignore,
+
+    /// <summary>Команда (<c>/start</c>, <c>/menu</c>, …). В группах команды не работают.</summary>
+    Command,
+
+    /// <summary>Текст, который бот сам запросил: код из лобби, название комнаты, причина жалобы, ник.</summary>
+    AwaitedText,
+}
+
 /// <summary>
-/// Что считать адресованным боту. В личке — любое текстовое сообщение; в группе —
-/// только команда, упоминание бота или ответ на его сообщение.
+/// Что считать обращённым к боту. В личке — только команда или текст, который бот
+/// сам запросил. В группе — ничего: бот там молчит на команды, упоминания и ответы.
 /// </summary>
 /// <remarks>
-/// Без этого фильтра бот с выключенным privacy mode отвечает на каждую реплику
-/// в группе. Телеграм не присылает «адресовано ли это мне» отдельным флагом,
-/// поэтому правило живёт здесь и проверяется тестами.
+/// <para>
+/// Раньше бот отвечал на любой текст в личке («Не понял. Открой меню»), и человек
+/// получал ответ даже на случайную реплику. Теперь молчание — правило, а не ошибка:
+/// чтобы бот принял текст, он должен его ждать (<c>awaitingText</c>).
+/// </para>
+/// <para>
+/// В группе единственная реакция — распознанная просьба поиграть
+/// (<see cref="PlayIntent"/>); она обрабатывается отдельно и сюда не попадает.
+/// </para>
 /// </remarks>
 internal static class BotMessageFilter
 {
@@ -20,72 +38,55 @@ internal static class BotMessageFilter
     public static bool IsSupportedChat(ChatType type) =>
         type is ChatType.Private or ChatType.Group or ChatType.Supergroup;
 
+    public static bool IsGroup(ChatType type) =>
+        type is ChatType.Group or ChatType.Supergroup;
+
     public static bool IsStale(DateTime sentUtc, DateTime nowUtc) =>
         AsUtc(nowUtc) - AsUtc(sentUtc) > MaxAge;
 
     /// <summary>
-    /// Вернуть текст, который бот должен обработать, или <c>false</c>, если сообщение
-    /// не ему. В группе упоминание бота из текста вырезается; если кроме упоминания
-    /// ничего не было, получается <c>/menu</c>.
+    /// Разобрать текст. <paramref name="awaitingText"/> — бот ждёт ввод от этого
+    /// человека (код из лобби, название комнаты, причина жалобы, ник).
     /// </summary>
-    public static bool TryTakeAddressedText(
-        string? text,
-        ChatType chatType,
-        bool isReplyToBot,
-        IReadOnlyList<MessageEntity>? entities,
-        string? botUsername,
-        out string cleaned)
+    public static MessageIntent Classify(
+        string? text, ChatType chatType, bool awaitingText, out string payload)
     {
-        cleaned = string.Empty;
+        payload = string.Empty;
+
         if (string.IsNullOrWhiteSpace(text))
-            return false;
+            return MessageIntent.Ignore;
 
-        if (chatType == ChatType.Private)
-        {
-            cleaned = text;
-            return true;
-        }
+        // Группа: ни команд, ни упоминаний, ни ответов на сообщения бота.
+        if (IsGroup(chatType))
+            return MessageIntent.Ignore;
 
-        if (chatType is not (ChatType.Group or ChatType.Supergroup))
-            return false;
+        if (chatType != ChatType.Private)
+            return MessageIntent.Ignore;
 
         var trimmed = text.Trim();
 
         if (trimmed.StartsWith('/'))
         {
-            // «/home/user» — это путь, а не команда: на такое бот не отвечает.
+            // «/home/user» — путь, а не команда: в имя комнаты он тоже не годится.
             if (!LooksLikeCommand(trimmed))
-                return false;
-            if (CommandTargetsAnotherBot(trimmed, botUsername))
-                return false;
-            cleaned = trimmed;
-            return true;
+                return MessageIntent.Ignore;
+
+            payload = trimmed;
+            return MessageIntent.Command;
         }
 
-        // Смещения сущностей считаются по исходному тексту, а не по обрезанному:
-        // ведущий пробел или перевод строки иначе сдвинул бы упоминание.
-        if (MentionsBot(text, entities, botUsername))
-        {
-            cleaned = RemoveMention(text, botUsername!);
-            if (cleaned.Length == 0)
-                cleaned = "/menu";
-            return true;
-        }
+        if (!awaitingText)
+            return MessageIntent.Ignore;
 
-        if (isReplyToBot)
-        {
-            cleaned = trimmed;
-            return true;
-        }
-
-        return false;
+        payload = trimmed;
+        return MessageIntent.AwaitedText;
     }
 
     /// <summary>
     /// Первое слово — команда вида <c>/start</c> или <c>/start@bot</c>. Слэш в
     /// середине (путь, ссылка) командой не считается.
     /// </summary>
-    private static bool LooksLikeCommand(string text)
+    public static bool LooksLikeCommand(string text)
     {
         var token = text.Split(' ', 2)[0];
         if (token.Length < 2 || token[0] != '/')
@@ -111,50 +112,6 @@ internal static class BotMessageFilter
 
         return true;
     }
-
-    private static bool CommandTargetsAnotherBot(string text, string? botUsername)
-    {
-        var token = text.Split(' ', 2)[0];
-        var at = token.IndexOf('@');
-        if (at < 0)
-            return false;
-
-        var target = token[(at + 1)..];
-        return botUsername is null
-            || !target.Equals(botUsername, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static bool MentionsBot(
-        string text, IReadOnlyList<MessageEntity>? entities, string? botUsername)
-    {
-        if (string.IsNullOrEmpty(botUsername))
-            return false;
-
-        if (entities is not null)
-        {
-            foreach (var entity in entities)
-            {
-                if (entity.Type != MessageEntityType.Mention)
-                    continue;
-                if (entity.Offset < 0 || entity.Length <= 0)
-                    continue;
-                if (entity.Offset + entity.Length > text.Length)
-                    continue;
-
-                var mention = text.Substring(entity.Offset, entity.Length);
-                if (mention.Equals("@" + botUsername, StringComparison.OrdinalIgnoreCase))
-                    return true;
-            }
-
-            return false;
-        }
-
-        return text.Contains("@" + botUsername, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static string RemoveMention(string text, string botUsername) =>
-        text.Replace("@" + botUsername, string.Empty, StringComparison.OrdinalIgnoreCase)
-            .Trim();
 
     private static DateTime AsUtc(DateTime value) => value.Kind switch
     {

@@ -50,6 +50,28 @@ public sealed class BotConfig
     public required string TimeZoneId { get; init; }
     public TimeSpan ApiTimeout { get; init; } = TimeSpan.FromSeconds(20);
 
+    /// <summary>Каталог базы: там же ищется переопределение словаря «хочу поиграть».</summary>
+    public string DataDirectory =>
+        Path.GetDirectoryName(Path.GetFullPath(DbPath)) ?? ".";
+
+    /// <summary>Как часто бот сверяет список комнат для анонсов.</summary>
+    public TimeSpan AnnouncePoll { get; init; } = TimeSpan.FromSeconds(15);
+
+    /// <summary>Пауза между ответами на «хочу играть» в одном чате.</summary>
+    public TimeSpan GroupReplyCooldown { get; init; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>Пауза между ответами одному человеку в одном чате.</summary>
+    public TimeSpan GroupUserCooldown { get; init; } = TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// Группы для анонсов. Пусто — все, где сидит бот. Задаётся
+    /// <c>BOT_ANNOUNCE_CHATS=-100123,-100456</c>, чтобы не шуметь в лишних чатах.
+    /// </summary>
+    public IReadOnlySet<long> AnnounceChats { get; init; } = new HashSet<long>();
+
+    public bool AllowsAnnounce(long chatId) =>
+        AnnounceChats.Count == 0 || AnnounceChats.Contains(chatId);
+
     public static BotConfig Load()
     {
         var envPath = FindEnvFile();
@@ -134,7 +156,33 @@ public sealed class BotConfig
             TimeZone = tz,
             TimeZoneId = tzId,
             ApiTimeout = TimeSpan.FromSeconds(timeout),
+            AnnouncePoll = TimeSpan.FromSeconds(
+                Math.Clamp(ParseInt(get("BOT_ANNOUNCE_POLL_SEC"), 15), 5, 600)),
+            GroupReplyCooldown = TimeSpan.FromSeconds(
+                Math.Clamp(ParseInt(get("BOT_GROUP_REPLY_COOLDOWN_SEC"), 60), 0, 86400)),
+            GroupUserCooldown = TimeSpan.FromSeconds(
+                Math.Clamp(ParseInt(get("BOT_GROUP_USER_COOLDOWN_SEC"), 600), 0, 604800)),
+            AnnounceChats = ParseChatIds(get("BOT_ANNOUNCE_CHATS")),
         };
+    }
+
+    private static int ParseInt(string? value, int fallback) =>
+        int.TryParse(value, out var parsed) ? parsed : fallback;
+
+    /// <summary>«-100123, -100456» → набор. Мусор пропускаем, а не падаем на старте.</summary>
+    private static HashSet<long> ParseChatIds(string? value)
+    {
+        var result = new HashSet<long>();
+        if (string.IsNullOrWhiteSpace(value))
+            return result;
+
+        foreach (var part in value.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (long.TryParse(part.Trim(), out var id) && id != 0)
+                result.Add(id);
+        }
+
+        return result;
     }
 
     private static string FindEnvFile()
