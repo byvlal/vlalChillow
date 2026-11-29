@@ -88,6 +88,17 @@ function fakeFetch(url, opts) {
   const u = String(url);
   let body = null, status = 200;
 
+  /* Музыка: отдаём blob, как настоящий fetch. Иначе проверялся бы только
+     запасной путь (поток), а основная закачка в blob — нет. */
+  if (/\.mp3/.test(u)) {
+    return Promise.resolve({
+      ok: true, status: 200,
+      headers: { get: n => (String(n).toLowerCase() === 'content-length' ? '1000' : null) },
+      blob: () => Promise.resolve({ size: 1000, type: 'audio/mpeg' }),
+      text: () => Promise.resolve(''),
+    });
+  }
+
   /* Порядок важен: «…/api/rooms/1/end» тоже начинается с api/rooms. */
   if (/\/end$/.test(u) && method === 'POST') {
     ended = u;
@@ -168,6 +179,14 @@ function toPage(list) {
       /* jsdom не умеет медиа: заглушка, иначе play() пишет «Not implemented». */
       window.HTMLMediaElement.prototype.play = function(){ return Promise.resolve(); };
       window.HTMLMediaElement.prototype.pause = function(){};
+      /* jsdom не знает кодеков и отвечает пустой строкой на любой тип —
+         без заглушки страница честно скажет «браузер не играет mp3». */
+      window.HTMLMediaElement.prototype.canPlayType = function(){ return 'maybe'; };
+      /* jsdom не умеет blob-адреса: без заглушки закачка падала бы на пустом. */
+      Object.defineProperty(window.URL, 'createObjectURL', {
+        configurable: true, value: () => 'blob:vlal-test' });
+      Object.defineProperty(window.URL, 'revokeObjectURL', {
+        configurable: true, value: () => {} });
     },
   });
 
@@ -641,12 +660,16 @@ function toPage(list) {
     P.menuTheme === '1.1.0' && themeCards[0].classList.contains('is-on'));
 
   P.selectMenuTheme('0.38.1');
+  /* Трек теперь грузится fetch → blob: адрес в медиаэлементе появляется
+     следующим тиком (а не мгновенно), поэтому ждём перед проверкой src. */
+  await tick(20);
   check('выбор 0.38.1: фон и localStorage',
     window.localStorage.getItem('vlal-menu-theme') === '0.38.1' &&
     window.document.documentElement.style.getPropertyValue('--so-pagebg')
       .indexOf('0.38.1') >= 0);
   check('0.38.1 берёт музыку 0.38.0',
-    P.menuAudioSrc.indexOf('0.38.0.mp3') >= 0, P.menuAudioSrc);
+    P.menuTrackUrl.indexOf('0.38.0.mp3') >= 0 && P.menuAudioSrc.indexOf('blob:') === 0,
+    P.menuTrackUrl + ' / ' + P.menuAudioSrc);
   check('выбранная карточка подсвечена',
     $('set-themes').querySelector('[data-theme="0.38.1"]').classList.contains('is-on'));
 
@@ -656,10 +679,11 @@ function toPage(list) {
     t25.querySelectorAll('[data-track]').length === 3 &&
     t25.querySelector('.so-thm__tr').hidden === false);
   P.selectMenuTrack(1);
+  await tick(20);
   check('второй трек 0.25.0 сохранён и играет',
     window.localStorage.getItem('vlal-menu-track') === '1' &&
-    decodeURIComponent(P.menuAudioSrc).indexOf('0.25.0_(2).mp3') >= 0,
-    P.menuAudioSrc);
+    decodeURIComponent(P.menuTrackUrl).indexOf('0.25.0_(2).mp3') >= 0,
+    P.menuTrackUrl);
 
   P.setMenuMusic(false);
   check('тумблер музыки выключается и помнится',
@@ -694,6 +718,142 @@ function toPage(list) {
   window.location.hash = '#/';
   await tick(30);
   P.applyRoute();
+
+  /* ── навигация: телефон снизу, ПК через панель ── */
+  const tabbar = $('tabbar');
+  const navTabs = tabbar ? tabbar.querySelectorAll('.so-tab') : [];
+  check('нижняя панель: ровно 5 пунктов, центр — комнаты',
+    navTabs.length === 5 &&
+    navTabs[2].getAttribute('href') === '#/play' &&
+    navTabs[2].classList.contains('so-tab--play'),
+    'tabs=' + navTabs.length);
+  check('пункт «Ещё» открывает панель',
+    navTabs.length === 5 && navTabs[4].hasAttribute('data-side-open'));
+  check('в панели есть все разделы',
+    ['home', 'docs', 'play', 'top', 'profile', 'settings', 'reports', 'administration']
+      .every(r => !!window.document.querySelector('[data-route="' + r + '"]')));
+  check('фон и треки запрашиваются без Referer',
+    window.document.querySelector('meta[name="referrer"]').getAttribute('content')
+      === 'no-referrer');
+  check('состояние музыки — кнопка «повторить», а не подпись',
+    $('set-music-state').tagName === 'BUTTON');
+
+  window.location.hash = '#/play';
+  await tick(30);
+  P.applyRoute();
+  check('на #/play подсвечена вкладка «Комнаты»',
+    window.document.querySelector('[data-tab="play"]').classList.contains('is-on') &&
+    !window.document.querySelector('[data-tab="home"]').classList.contains('is-on'));
+
+  window.location.hash = '#/';
+  await tick(30);
+  P.applyRoute();
+
+  /* ── музыка: сторож, честные состояния, фон ── */
+  let pageHidden = false;
+  Object.defineProperty(window.document, 'hidden', {
+    configurable: true, get: () => pageHidden });
+
+  /* Считаем только музыкальный элемент: play()/pause() есть и у видео. */
+  const menuEl = P.menuAudio;
+  let pauseCount = 0, playCount = 0;
+  menuEl.pause = function(){ pauseCount++; };
+  menuEl.play = function(){ playCount++; return Promise.resolve(); };
+
+  pageHidden = true;
+  window.document.dispatchEvent(new window.Event('visibilitychange'));
+  check('страница скрыта — музыка на паузе', pauseCount > 0, 'pause=' + pauseCount);
+
+  pageHidden = false;
+  window.document.dispatchEvent(new window.Event('visibilitychange'));
+  check('вернулся — музыка играет снова', playCount > 0, 'play=' + playCount);
+
+  /* Сторож: молчащий поток не должен висеть на «99%» вечно. */
+  const savedFetch = window.fetch;
+  window.fetch = () => new Promise(() => {});
+  P.musicStallMs = 60;
+  const t0 = Date.now();
+  const stalled = await P.musicLoad('https://example.com/stall.mp3')
+    .then(() => 'ok', e => (e && e.name) + '/' + (e && e.reason));
+  P.musicStallMs = 8000;
+  check('молчащая закачка обрывается сторожем',
+    stalled === 'MusicTimeout/stall', stalled + ' за ' + (Date.now() - t0) + 'мс');
+
+  /* Медленная, но живая закачка: не ждём её минуту, играем потоком. */
+  let sent = 0;
+  window.fetch = () => Promise.resolve({
+    ok: true, status: 200,
+    headers: { get: n => (String(n).toLowerCase() === 'content-length' ? '1000' : null) },
+    body: { getReader(){ return { read(){
+      if (sent++ === 0) return Promise.resolve({ done: false, value: new window.Uint8Array(100) });
+      return new Promise(() => {});   /* дальше тишина */
+    } }; } },
+    text: () => Promise.resolve(''),
+  });
+  P.musicSlowMs = 60;
+  P.musicStallMs = 5000;
+  const slow = await P.musicLoad('https://example.com/slow.mp3')
+    .then(() => 'ok', e => (e && e.name) + '/' + (e && e.reason));
+  P.musicSlowMs = 20000;
+  P.musicStallMs = 8000;
+  check('медленная закачка не держит страницу', slow === 'MusicTimeout/slow', slow);
+
+  /* Обрезанный ответ (битая запись в кэше) — не трек. */
+  window.fetch = () => Promise.resolve({
+    ok: true, status: 200,
+    headers: { get: n => (String(n).toLowerCase() === 'content-length' ? '1000' : null) },
+    blob: () => Promise.resolve({ size: 400, type: 'audio/mpeg' }),
+    text: () => Promise.resolve(''),
+  });
+  const short = await P.musicLoad('https://example.com/short.mp3')
+    .then(() => 'ok', e => (e && e.name));
+  check('недокачанный файл не выдаётся за трек', short === 'MusicShort', short);
+
+  /* Автозапуск запрещён — подпись зовёт нажать, а не врёт про 99%. */
+  window.fetch = savedFetch;
+  menuEl.play = function(){
+    return Promise.reject(Object.assign(new Error('blocked'), { name: 'NotAllowedError' }));
+  };
+  P.retryMenuMusic();
+  await tick(40);
+  check('без касания подпись «нажми, чтобы играть»',
+    $('set-music-state').textContent === 'нажми, чтобы играть' &&
+    $('set-music-state').getAttribute('data-act') === 'play',
+    $('set-music-state').textContent);
+
+  /* Обрыв сети — играем потоком, а не висим на «загрузке». */
+  window.fetch = () => Promise.reject(new TypeError('Failed to fetch'));
+  menuEl.play = function(){ playCount++; return Promise.resolve(); };
+  P.retryMenuMusic();
+  await tick(40);
+  check('обрыв закачки → играем потоком',
+    P.menuTrackMode === 'stream' && /\.mp3/.test(P.menuAudioSrc) &&
+    $('set-music-state').textContent.indexOf('потоком') >= 0,
+    P.menuTrackMode + ' / ' + P.menuAudioSrc);
+
+  window.fetch = savedFetch;
+  P.retryMenuMusic();
+  await tick(40);
+  check('после обрыва возвращаемся к blob',
+    P.menuTrackMode === 'blob' && P.menuAudioSrc.indexOf('blob:') === 0,
+    P.menuTrackMode + ' / ' + P.menuAudioSrc);
+
+  /* Настоящая закачка потоком: прогресс честный и доходит до 100%. */
+  const chunks = [new window.Uint8Array([1, 2, 3, 4]), new window.Uint8Array([5, 6, 7, 8])];
+  let ci = 0;
+  window.fetch = () => Promise.resolve({
+    ok: true, status: 200,
+    headers: { get: n => (String(n).toLowerCase() === 'content-length' ? '8' : null) },
+    body: { getReader(){ return { read(){ return ci < chunks.length
+      ? Promise.resolve({ done: false, value: chunks[ci++] })
+      : Promise.resolve({ done: true, value: undefined }); } }; } },
+    text: () => Promise.resolve(''),
+  });
+  P.retryMenuMusic();
+  await tick(40);
+  check('закачка доходит до 100%, а не застревает на 99%',
+    $('set-music-state').textContent === '100% · готово',
+    $('set-music-state').textContent);
 
   report();
 

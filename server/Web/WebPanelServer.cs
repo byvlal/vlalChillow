@@ -1,5 +1,7 @@
+using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
@@ -263,7 +265,7 @@ public sealed class WebPanelServer : IDisposable
                     if (response.Status >= 500)
                         _limiter.NoteRefusal(remote);
 
-                    await WriteRawAsync(client, response, token).ConfigureAwait(false);
+                    await WriteRawAsync(client, response, head.Headers, token).ConfigureAwait(false);
                 }
                 finally
                 {
@@ -547,13 +549,73 @@ public sealed class WebPanelServer : IDisposable
     }
 
     private static async Task WriteRawAsync(
-        TcpClient client, WebResponse response, CancellationToken token)
+        TcpClient client, WebResponse response, CancellationToken token) =>
+        await WriteRawAsync(client, response, requestHeaders: null, token).ConfigureAwait(false);
+
+    /// <summary>
+    /// Записать ответ. HTML дополнительно сжимается gzip и получает ETag: страница
+    /// весит полмегабайта, а мобильная сеть — не безлимит. <c>If-None-Match</c> с тем же
+    /// ETag отдаёт 304 без тела, поэтому повторный заход не качает страницу заново.
+    /// </summary>
+    /// <param name="requestHeaders">
+    /// Заголовки запроса (нужны <c>Accept-Encoding</c> и <c>If-None-Match</c>); <c>null</c>
+    /// для ответов, которые уходят до разбора запроса.
+    /// </param>
+    private static async Task WriteRawAsync(
+        TcpClient client, WebResponse response,
+        IReadOnlyDictionary<string, string>? requestHeaders, CancellationToken token)
     {
+        var body = response.Body;
+        var html = response.Status == 200
+            && response.ContentType.StartsWith("text/html", StringComparison.OrdinalIgnoreCase);
+        string? etag = null;
+        var gzipped = false;
+
+        if (html && body.Length > 0)
+        {
+            // Слабый валидатор: gzip и исходный текст — разные представления одного
+            // ресурса, и сильный ETag обязан был бы у них отличаться.
+            etag = "W/\"" + Convert.ToHexString(SHA256.HashData(body))[..16] + "\"";
+
+            if (requestHeaders is not null
+                && requestHeaders.TryGetValue("If-None-Match", out var ifNoneMatch)
+                && ifNoneMatch.Contains(etag, StringComparison.Ordinal))
+            {
+                var notModified = new StringBuilder(160);
+                notModified.Append("HTTP/1.1 304 Not Modified\r\n");
+                notModified.Append("ETag: ").Append(etag).Append("\r\n");
+                notModified.Append("Cache-Control: no-cache\r\n");
+                notModified.Append("Vary: Accept-Encoding\r\n");
+                notModified.Append("Connection: close\r\n\r\n");
+                var stream304 = client.GetStream();
+                await stream304.WriteAsync(Encoding.UTF8.GetBytes(notModified.ToString()), token)
+                    .ConfigureAwait(false);
+                await stream304.FlushAsync(token).ConfigureAwait(false);
+                return;
+            }
+
+            if (body.Length > 1024
+                && requestHeaders is not null
+                && requestHeaders.TryGetValue("Accept-Encoding", out var acceptEncoding)
+                && acceptEncoding.Contains("gzip", StringComparison.OrdinalIgnoreCase))
+            {
+                using var packed = new MemoryStream(body.Length / 3);
+                using (var gz = new GZipStream(packed, CompressionLevel.Fastest, leaveOpen: true))
+                    gz.Write(body);
+                body = packed.ToArray();
+                gzipped = true;
+            }
+        }
+
         var header = new StringBuilder(256);
         header.Append("HTTP/1.1 ").Append(response.Status).Append(' ')
             .Append(ReasonPhrase(response.Status)).Append("\r\n");
         header.Append("Content-Type: ").Append(response.ContentType).Append("\r\n");
-        header.Append("Content-Length: ").Append(response.Body.Length).Append("\r\n");
+        header.Append("Content-Length: ").Append(body.Length).Append("\r\n");
+        if (gzipped)
+            header.Append("Content-Encoding: gzip\r\n");
+        if (etag is not null)
+            header.Append("ETag: ").Append(etag).Append("\r\n");
         // Кэш: у API он не нужен (no-store), но у медиа и шрифтов есть свой честный
         // Cache-Control — явное правило сильнее дефолта, дубли не пишем.
         var hasOwnCacheControl = false;
@@ -566,7 +628,9 @@ public sealed class WebPanelServer : IDisposable
             }
         }
         if (!hasOwnCacheControl)
-            header.Append("Cache-Control: no-store\r\n");
+            header.Append(html ? "Cache-Control: no-cache\r\n" : "Cache-Control: no-store\r\n");
+        if (html)
+            header.Append("Vary: Accept-Encoding\r\n");
         header.Append("X-Content-Type-Options: nosniff\r\n");
         header.Append("Referrer-Policy: no-referrer\r\n");
         header.Append("Connection: close\r\n");
@@ -582,8 +646,8 @@ public sealed class WebPanelServer : IDisposable
         var stream = client.GetStream();
         var bytes = Encoding.UTF8.GetBytes(header.ToString());
         await stream.WriteAsync(bytes, token).ConfigureAwait(false);
-        if (response.Body.Length > 0)
-            await stream.WriteAsync(response.Body, token).ConfigureAwait(false);
+        if (body.Length > 0)
+            await stream.WriteAsync(body, token).ConfigureAwait(false);
         await stream.FlushAsync(token).ConfigureAwait(false);
     }
 
