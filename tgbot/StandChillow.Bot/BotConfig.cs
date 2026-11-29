@@ -58,10 +58,22 @@ public sealed class BotConfig
     public TimeSpan AnnouncePoll { get; init; } = TimeSpan.FromSeconds(15);
 
     /// <summary>Пауза между ответами на «хочу играть» в одном чате.</summary>
-    public TimeSpan GroupReplyCooldown { get; init; } = TimeSpan.FromSeconds(60);
+    public TimeSpan GroupReplyCooldown { get; init; } = TimeSpan.FromSeconds(3);
 
-    /// <summary>Пауза между ответами одному человеку в одном чате.</summary>
-    public TimeSpan GroupUserCooldown { get; init; } = TimeSpan.FromMinutes(10);
+    /// <summary>Пауза между ответами одному человеку в одном чате (0 — без паузы).</summary>
+    public TimeSpan GroupUserCooldown { get; init; } = TimeSpan.Zero;
+
+    /// <summary>
+    /// Не отвечать повторно на то же самое сообщение столько времени. Так человек
+    /// может проверить десять разных фраз подряд, но не получит десять ответов на «го».
+    /// </summary>
+    public TimeSpan GroupRepeatCooldown { get; init; } = TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// Писать в журнал каждое сообщение из группы и решение по нему. Владелец должен
+    /// видеть, почему бот молчит, а не догадываться. Выключается <c>BOT_GROUP_TRACE=0</c>.
+    /// </summary>
+    public bool GroupTrace { get; init; } = true;
 
     /// <summary>
     /// Группы для анонсов. Пусто — все, где сидит бот. Задаётся
@@ -159,10 +171,27 @@ public sealed class BotConfig
             AnnouncePoll = TimeSpan.FromSeconds(
                 Math.Clamp(ParseInt(get("BOT_ANNOUNCE_POLL_SEC"), 15), 5, 600)),
             GroupReplyCooldown = TimeSpan.FromSeconds(
-                Math.Clamp(ParseInt(get("BOT_GROUP_REPLY_COOLDOWN_SEC"), 60), 0, 86400)),
+                Math.Clamp(ParseInt(get("BOT_GROUP_REPLY_COOLDOWN_SEC"), 3), 0, 86400)),
             GroupUserCooldown = TimeSpan.FromSeconds(
-                Math.Clamp(ParseInt(get("BOT_GROUP_USER_COOLDOWN_SEC"), 600), 0, 604800)),
+                Math.Clamp(ParseInt(get("BOT_GROUP_USER_COOLDOWN_SEC"), 0), 0, 604800)),
+            GroupRepeatCooldown = TimeSpan.FromSeconds(
+                Math.Clamp(ParseInt(get("BOT_GROUP_REPEAT_COOLDOWN_SEC"), 600), 0, 604800)),
+            GroupTrace = ParseBool(get("BOT_GROUP_TRACE"), true),
             AnnounceChats = ParseChatIds(get("BOT_ANNOUNCE_CHATS")),
+        };
+    }
+
+    /// <summary>«0», «false», «no», «off» — выключено; пусто — значение по умолчанию.</summary>
+    private static bool ParseBool(string? value, bool fallback)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return fallback;
+
+        return value.Trim().ToLowerInvariant() switch
+        {
+            "0" or "false" or "no" or "off" => false,
+            "1" or "true" or "yes" or "on" => true,
+            _ => fallback,
         };
     }
 
