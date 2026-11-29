@@ -1,155 +1,139 @@
 using StandChillow.Bot;
-using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
 using Xunit;
 
 namespace StandChillow.Bot.Tests;
 
 /// <summary>
-/// В личке бот отвечает на текст, в группе — только на команду, упоминание или
-/// ответ на своё сообщение. Старше 60 секунд — не отвечает вообще.
+/// Политика ответов: в личке бот молчит на обычный текст и отвечает только на
+/// команду или на то, что сам запросил. В группе — молчит на всё.
 /// </summary>
 public sealed class BotMessageFilterTests
 {
-    private const string Bot = "vlalikoffcChillowbot";
+    private static MessageIntent Classify(
+        string? text, ChatType chat, out string payload, bool awaiting = false) =>
+        BotMessageFilter.Classify(text, chat, awaiting, out payload);
 
-    private static MessageEntity Mention(int offset, int length) => new()
-    {
-        Type = MessageEntityType.Mention,
-        Offset = offset,
-        Length = length,
-    };
-
-    private static bool Take(
-        string? text,
-        ChatType chat,
-        out string cleaned,
-        bool replyToBot = false,
-        IReadOnlyList<MessageEntity>? entities = null) =>
-        BotMessageFilter.TryTakeAddressedText(
-            text, chat, replyToBot, entities, Bot, out cleaned);
+    // ── личка ───────────────────────────────────────────────────────────────
 
     [Fact]
-    public void PrivateChat_AnyTextIsAccepted()
+    public void Private_PlainText_IsIgnored()
     {
-        Assert.True(Take("привет", ChatType.Private, out var text));
-        Assert.Equal("привет", text);
+        Assert.Equal(MessageIntent.Ignore, Classify("привет", ChatType.Private, out var text));
+        Assert.Equal(string.Empty, text);
     }
 
     [Fact]
-    public void Group_PlainText_IsIgnored()
+    public void Private_CodeWithoutWaiting_IsIgnored()
     {
-        Assert.False(Take("привет", ChatType.Group, out _));
-        Assert.False(Take("привет", ChatType.Supergroup, out _));
+        // Раньше любой текст в личке получал ответ. Теперь код без запроса — молчание.
+        Assert.Equal(MessageIntent.Ignore, Classify("123456", ChatType.Private, out _));
     }
 
     [Fact]
-    public void Group_Command_IsAccepted()
+    public void Private_CodeWhileWaiting_IsAwaitedText()
     {
-        Assert.True(Take("/start", ChatType.Group, out var text));
-        Assert.Equal("/start", text);
-    }
-
-    [Fact]
-    public void Group_CommandForThisBot_IsAccepted()
-    {
-        Assert.True(Take("/start@" + Bot, ChatType.Group, out var text));
-        Assert.Equal("/start@" + Bot, text);
-    }
-
-    [Fact]
-    public void Group_CommandForAnotherBot_IsIgnored()
-    {
-        Assert.False(Take("/start@otherbot", ChatType.Group, out _));
-    }
-
-    [Fact]
-    public void Group_CommandWithArguments_IsAccepted()
-    {
-        Assert.True(Take("/start 123", ChatType.Group, out var text));
-        Assert.Equal("/start 123", text);
-    }
-
-    [Fact]
-    public void Group_SlashPath_IsNotACommand()
-    {
-        Assert.False(Take("/home/user", ChatType.Group, out _));
-        Assert.False(Take("/etc/passwd", ChatType.Group, out _));
-        Assert.False(Take("//start", ChatType.Group, out _));
-    }
-
-    [Fact]
-    public void Group_Mention_IsAcceptedAndStripped()
-    {
-        var text = "@" + Bot + " 123456";
-        var entities = new[] { Mention(0, Bot.Length + 1) };
-
-        Assert.True(Take(text, ChatType.Group, out var cleaned, entities: entities));
-        Assert.Equal("123456", cleaned);
-    }
-
-    [Fact]
-    public void Group_MentionAtTheEnd_IsAcceptedAndStripped()
-    {
-        var text = "123456 @" + Bot;
-        var entities = new[] { Mention(7, Bot.Length + 1) };
-
-        Assert.True(Take(text, ChatType.Group, out var cleaned, entities: entities));
-        Assert.Equal("123456", cleaned);
-    }
-
-    [Fact]
-    public void Group_MentionAfterLeadingSpace_KeepsEntityOffsets()
-    {
-        var text = "  @" + Bot + " 123456";
-        var entities = new[] { Mention(2, Bot.Length + 1) };
-
-        Assert.True(Take(text, ChatType.Group, out var cleaned, entities: entities));
-        Assert.Equal("123456", cleaned);
-    }
-
-    [Fact]
-    public void Group_BareMention_BecomesMenu()
-    {
-        var entities = new[] { Mention(0, Bot.Length + 1) };
-
-        Assert.True(Take("@" + Bot, ChatType.Group, out var cleaned, entities: entities));
-        Assert.Equal("/menu", cleaned);
-    }
-
-    [Fact]
-    public void Group_MentionOfAnotherBot_IsIgnored()
-    {
-        var text = "@otherbot 123456";
-        var entities = new[] { Mention(0, 9) };
-
-        Assert.False(Take(text, ChatType.Group, out _, entities: entities));
-    }
-
-    [Fact]
-    public void Group_ReplyToBot_IsAccepted()
-    {
-        Assert.True(Take("123456", ChatType.Group, out var text, replyToBot: true));
+        Assert.Equal(
+            MessageIntent.AwaitedText,
+            Classify("123456", ChatType.Private, out var text, awaiting: true));
         Assert.Equal("123456", text);
     }
 
     [Fact]
-    public void Group_ReplyToSomeoneElse_IsIgnored()
+    public void Private_RoomNameWhileWaiting_IsAwaitedText()
     {
-        Assert.False(Take("123456", ChatType.Group, out _, replyToBot: false));
+        Assert.Equal(
+            MessageIntent.AwaitedText,
+            Classify("  Вечерняя катка ", ChatType.Private, out var text, awaiting: true));
+        Assert.Equal("Вечерняя катка", text);
+    }
+
+    [Fact]
+    public void Private_Command_IsCommand()
+    {
+        Assert.Equal(
+            MessageIntent.Command,
+            Classify("/start", ChatType.Private, out var text, awaiting: true));
+        Assert.Equal("/start", text);
+    }
+
+    [Fact]
+    public void Private_CommandWithBotSuffix_IsCommand()
+    {
+        Assert.Equal(
+            MessageIntent.Command,
+            Classify("/menu@vlalikoffcChillowbot", ChatType.Private, out var text));
+        Assert.Equal("/menu@vlalikoffcChillowbot", text);
+    }
+
+    [Fact]
+    public void Private_SlashPath_IsNotACommand()
+    {
+        Assert.Equal(
+            MessageIntent.Ignore,
+            Classify("/home/user", ChatType.Private, out _, awaiting: true));
+        Assert.Equal(MessageIntent.Ignore, Classify("//start", ChatType.Private, out _));
+    }
+
+    [Fact]
+    public void Private_Whitespace_IsIgnored()
+    {
+        Assert.Equal(MessageIntent.Ignore, Classify("   ", ChatType.Private, out _, awaiting: true));
+        Assert.Equal(MessageIntent.Ignore, Classify(null, ChatType.Private, out _, awaiting: true));
+    }
+
+    // ── группа ──────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Group_Command_IsIgnored()
+    {
+        Assert.Equal(MessageIntent.Ignore, Classify("/start", ChatType.Group, out _));
+        Assert.Equal(MessageIntent.Ignore, Classify("/menu", ChatType.Supergroup, out _));
+    }
+
+    [Fact]
+    public void Group_Mention_IsIgnored()
+    {
+        Assert.Equal(
+            MessageIntent.Ignore,
+            Classify("@vlalikoffcChillowbot 123456", ChatType.Group, out _));
+    }
+
+    [Fact]
+    public void Group_Awaiting_DoesNotHelp()
+    {
+        // Даже если бот ждал ввод, в группе он не отвечает: состояние — про личку.
+        Assert.Equal(
+            MessageIntent.Ignore,
+            Classify("123456", ChatType.Group, out _, awaiting: true));
     }
 
     [Fact]
     public void Channel_IsIgnored()
     {
-        Assert.False(Take("привет", ChatType.Channel, out _));
+        Assert.Equal(MessageIntent.Ignore, Classify("привет", ChatType.Channel, out _));
+    }
+
+    // ── служебное ───────────────────────────────────────────────────────────
+
+    [Fact]
+    public void LooksLikeCommand_SeesOnlyFirstWord()
+    {
+        Assert.True(BotMessageFilter.LooksLikeCommand("/start"));
+        Assert.True(BotMessageFilter.LooksLikeCommand("/start 123"));
+        Assert.True(BotMessageFilter.LooksLikeCommand("/start@bot"));
+        Assert.False(BotMessageFilter.LooksLikeCommand("/home/user"));
+        Assert.False(BotMessageFilter.LooksLikeCommand("го /start"));
+        Assert.False(BotMessageFilter.LooksLikeCommand("/"));
     }
 
     [Fact]
-    public void EmptyText_IsIgnored()
+    public void IsGroup_MatchesGroupsOnly()
     {
-        Assert.False(Take(null, ChatType.Private, out _));
-        Assert.False(Take("   ", ChatType.Private, out _));
+        Assert.True(BotMessageFilter.IsGroup(ChatType.Group));
+        Assert.True(BotMessageFilter.IsGroup(ChatType.Supergroup));
+        Assert.False(BotMessageFilter.IsGroup(ChatType.Private));
+        Assert.False(BotMessageFilter.IsGroup(ChatType.Channel));
     }
 
     [Fact]

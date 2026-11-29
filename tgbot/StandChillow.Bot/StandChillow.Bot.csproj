@@ -24,6 +24,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Словарь «хочу поиграть»: встроен в сборку, переопределяется data/play-intent.txt. -->
+    <EmbeddedResource Include="PlayIntentData.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="../.env.example" Link=".env.example"
           CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />

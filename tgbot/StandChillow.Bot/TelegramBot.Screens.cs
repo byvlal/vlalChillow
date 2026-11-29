@@ -117,6 +117,19 @@ public sealed partial class TelegramBot
                     await ShowAdministrationAsync(chat, messageId, ct);
                     return;
 
+                case "authcode":
+                    await ShowAuthPromptAsync(
+                        chat, messageId, ct,
+                        "Пришли код из лобби одним сообщением — 6 цифр.");
+                    return;
+
+                case "top":
+                    await ShowTopAsync(
+                        chat, messageId,
+                        parts.Length >= 2 ? parts[1] : "kills",
+                        IntPart(parts, 2, 1), ct);
+                    return;
+
                 case "help":
                     await ShowHelpAsync(chat, messageId, ct);
                     return;
@@ -884,6 +897,119 @@ public sealed partial class TelegramBot
             await NetworkErrorAsync(chat, messageId, ex, "admins", ct);
         }
     }
+
+    // ── рейтинг ─────────────────────────────────────────────────────────────
+
+    private async Task ShowTopAsync(
+        ChatTarget chat, int? messageId, string sort, int page, CancellationToken ct)
+    {
+        sort = NormalizeSort(sort);
+
+        try
+        {
+            // Сервер отдаёт до 100 строк и сам выкидывает забаненных; 50 хватает
+            // на пять страниц по десять.
+            var top = await _panel.GetTopAsync(sort, 50, ct);
+
+            const int pageSize = 10;
+            var pages = Math.Max(1, (top.Players.Count + pageSize - 1) / pageSize);
+            page = Math.Clamp(page, 1, pages);
+
+            var text = new StringBuilder();
+            text.AppendLine($"🏆 <b>Рейтинг</b> · {SortLabel(sort)}");
+            text.AppendLine();
+
+            var slice = top.Players
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            if (slice.Count == 0)
+            {
+                text.AppendLine("Пока пусто: сыгранных матчей ещё нет.");
+            }
+            else
+            {
+                foreach (var row in slice)
+                {
+                    var crown = row.Admin ? "👑 " : string.Empty;
+                    text.AppendLine(
+                        $"{row.Place}. {crown}<b>{Fmt.E(row.Nick)}</b> — {SortValue(sort, row)}");
+                }
+
+                text.AppendLine();
+                text.AppendLine($"Страница {page}/{pages} · всего {top.Count}");
+            }
+
+            var rows = new List<InlineKeyboardButton[]>
+            {
+                new[]
+                {
+                    SortButton("Киллы", "kills", sort),
+                    SortButton("K/D", "kd", sort),
+                },
+                new[]
+                {
+                    SortButton("Время", "seconds", sort),
+                    SortButton("Матчи", "matches", sort),
+                },
+            };
+
+            if (pages > 1)
+            {
+                var nav = new List<InlineKeyboardButton>();
+                if (page > 1)
+                    nav.Add(Btn("⬅️", $"top:{sort}:{page - 1}"));
+                nav.Add(Btn($"{page}/{pages}", $"top:{sort}:{page}"));
+                if (page < pages)
+                    nav.Add(Btn("➡️", $"top:{sort}:{page + 1}"));
+                rows.Add(nav.ToArray());
+            }
+
+            rows.Add(new[]
+            {
+                Btn("🔄 Обновить", $"top:{sort}:{page}"),
+                Btn("🏠 Меню", "menu"),
+            });
+
+            await EditOrSendAsync(
+                chat, messageId, text.ToString().TrimEnd(),
+                new InlineKeyboardMarkup(rows), ct);
+        }
+        catch (PanelApiException ex)
+        {
+            await HandlePanelErrorAsync(chat, messageId, ex, $"top:{sort}:{page}", ct);
+        }
+        catch (Exception ex)
+        {
+            await NetworkErrorAsync(chat, messageId, ex, $"top:{sort}:{page}", ct);
+        }
+    }
+
+    private static InlineKeyboardButton SortButton(string label, string sort, string active) =>
+        Btn(sort == active ? $"· {label} ·" : label, $"top:{sort}:1");
+
+    private static string NormalizeSort(string? sort) => sort switch
+    {
+        "kd" or "seconds" or "matches" => sort,
+        _ => "kills",
+    };
+
+    private static string SortLabel(string sort) => sort switch
+    {
+        "kd" => "K/D",
+        "seconds" => "время в игре",
+        "matches" => "матчи",
+        _ => "убийства",
+    };
+
+    private static string SortValue(string sort, TopRow row) => sort switch
+    {
+        "kd" => $"K/D {Fmt.Kd(row.Kd)}",
+        "seconds" => Fmt.Duration(row.Seconds),
+        "matches" => $"{row.Matches} матчей",
+        _ => $"{row.Kills} убийств",
+    };
 
     // ── инструкция и выход ──────────────────────────────────────────────────
 

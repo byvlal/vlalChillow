@@ -25,7 +25,7 @@ public sealed record UserBinding(
 /// когда сервер ответит 401, бот удалит привязку и попросит новый код.
 /// </para>
 /// </remarks>
-public sealed class BotStore : IDisposable
+public sealed partial class BotStore : IDisposable
 {
     private readonly string _connectionString;
     private readonly string _path;
@@ -72,6 +72,22 @@ public sealed class BotStore : IDisposable
                     session_token TEXT    NOT NULL,
                     created_utc   TEXT    NOT NULL,
                     updated_utc   TEXT    NOT NULL
+                );
+
+                -- Группы, где сидит бот: сюда уходят анонсы комнат.
+                CREATE TABLE IF NOT EXISTS chats (
+                    chat_id        INTEGER NOT NULL PRIMARY KEY,
+                    title          TEXT    NOT NULL DEFAULT '',
+                    kind           TEXT    NOT NULL DEFAULT '',
+                    enabled        INTEGER NOT NULL DEFAULT 1,
+                    added_utc      TEXT    NOT NULL,
+                    last_seen_utc  TEXT    NOT NULL
+                );
+
+                -- Комнаты, о которых бот уже написал: после перезапуска не повторяем.
+                CREATE TABLE IF NOT EXISTS announced_rooms (
+                    number         INTEGER NOT NULL PRIMARY KEY,
+                    announced_utc  TEXT    NOT NULL
                 );
                 """;
             command.ExecuteNonQuery();

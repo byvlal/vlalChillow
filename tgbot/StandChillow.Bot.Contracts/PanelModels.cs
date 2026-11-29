@@ -365,6 +365,32 @@ public sealed class AdminEntry
     [JsonRequired] public ReportCounts Reports { get; set; } = new();
 }
 
+// ── рейтинг ─────────────────────────────────────────────────────────────────
+
+/// <summary>Ответ <c>GET /api/top</c>: таблица лидеров, баны и админы уже учтены.</summary>
+public sealed class TopResponse
+{
+    [JsonRequired] public bool Ok { get; set; }
+    [JsonRequired] public string Sort { get; set; } = "";
+    [JsonRequired] public int Limit { get; set; }
+    [JsonRequired] public List<TopRow> Players { get; set; } = new();
+    [JsonRequired] public int Count { get; set; }
+}
+
+public sealed class TopRow
+{
+    [JsonRequired] public int Place { get; set; }
+    [JsonRequired] public int Id { get; set; }
+    [JsonRequired] public string Nick { get; set; } = "";
+    [JsonRequired] public string DisplayId { get; set; } = "";
+    [JsonRequired] public bool Admin { get; set; }
+    [JsonRequired] public int Kills { get; set; }
+    [JsonRequired] public int Deaths { get; set; }
+    [JsonRequired] public double Kd { get; set; }
+    [JsonRequired] public int Seconds { get; set; }
+    [JsonRequired] public int Matches { get; set; }
+}
+
 // ── служебное ───────────────────────────────────────────────────────────────
 
 public sealed class OkResponse

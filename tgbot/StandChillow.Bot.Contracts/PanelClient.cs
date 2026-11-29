@@ -205,6 +205,20 @@ public sealed class PanelClient : IDisposable
         return await ReadAsync<AdministrationResponse>(response, ct);
     }
 
+    /// <summary>
+    /// Таблица лидеров. <paramref name="sort"/>: <c>kills</c>, <c>kd</c>,
+    /// <c>seconds</c> или <c>matches</c>; лимит сервер режет до 100.
+    /// </summary>
+    public async Task<TopResponse> GetTopAsync(
+        string sort, int limit = 50, CancellationToken ct = default)
+    {
+        var path = $"api/top?sort={Uri.EscapeDataString(sort)}" +
+                   $"&limit={Math.Clamp(limit, 1, 100)}";
+        using var response = await SendRawAsync(
+            HttpMethod.Get, UriFor(path), token: null, body: null, ct);
+        return await ReadAsync<TopResponse>(response, ct);
+    }
+
     // ── действия ────────────────────────────────────────────────────────────
 
     public async Task<CreatedRoom> CreateRoomAsync(

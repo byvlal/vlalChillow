@@ -35,6 +35,9 @@ public sealed partial class TelegramBot
     private readonly OutgoingRateLimiter _limiter = new();
     private readonly ConcurrentDictionary<long, UserState> _states = new();
     private readonly ConcurrentDictionary<long, SemaphoreSlim> _locks = new();
+    private readonly ConcurrentDictionary<long, DateTime> _groupReplyAt = new();
+    private readonly ConcurrentDictionary<(long Chat, long User), DateTime> _groupUserAt = new();
+    private readonly PlayIntent _playIntent;
     private string? _botUsername;
     private long _botId;
 
@@ -44,6 +47,9 @@ public sealed partial class TelegramBot
         _config = config;
         _store = store;
         _panel = panel;
+        _playIntent = PlayIntent.Load(config.DataDirectory, Log);
+        Log($"словарь «хочу поиграть»: {_playIntent.WordCount} слов, " +
+            $"{_playIntent.PhraseCount} фраз");
 
         HttpClient? http = null;
         if (!string.IsNullOrWhiteSpace(config.TelegramProxy))
@@ -99,12 +105,21 @@ public sealed partial class TelegramBot
 
         var receiver = new ReceiverOptions
         {
-            AllowedUpdates = new[] { UpdateType.Message, UpdateType.CallbackQuery },
+            AllowedUpdates = new[]
+            {
+                UpdateType.Message,
+                UpdateType.CallbackQuery,
+                // Без этого бот не узнает, что его добавили в группу или выгнали.
+                UpdateType.MyChatMember,
+            },
             DropPendingUpdates = false,
         };
 
         _bot.StartReceiving(HandleUpdateAsync, HandleErrorAsync, receiver, ct);
         Log("слушаю Telegram");
+
+        // Анонсы комнат: отдельная петля, чтобы приём сообщений не ждал панель.
+        _ = Task.Run(() => AnnounceLoopAsync(ct), ct);
 
         await Task.Delay(Timeout.Infinite, ct);
     }
@@ -123,22 +138,53 @@ public sealed partial class TelegramBot
         {
             if (update.Type == UpdateType.Message && update.Message is { } message)
             {
-                if (!TryAcceptMessage(message, out var text))
+                if (message.From is null || message.From.IsBot || message.From.Id == _botId)
                     return;
 
-                var chat = new ChatTarget(message.Chat.Id, message.From!.Id);
+                if (!BotMessageFilter.IsSupportedChat(message.Chat.Type))
+                    return;
+
+                if (BotMessageFilter.IsStale(message.Date, DateTime.UtcNow))
+                    return;
+
+                // Группа: молчим на всё, но чат запоминаем — иначе анонсам некуда идти.
+                if (BotMessageFilter.IsGroup(message.Chat.Type))
+                {
+                    await HandleGroupMessageAsync(message, ct);
+                    return;
+                }
+
+                if (!TryAcceptMessage(message, out var text, out var intent))
+                    return;
+
+                var chat = new ChatTarget(message.Chat.Id, message.From.Id);
                 await WithLockAsync(chat.UserId, () =>
                 {
                     // Пока ждали очередь этого человека, сообщение могло состариться.
                     if (BotMessageFilter.IsStale(message.Date, DateTime.UtcNow))
                         return Task.CompletedTask;
-                    return HandleTextAsync(chat, text, ct);
+                    return HandleTextAsync(chat, text, intent, ct);
                 });
+                return;
+            }
+
+            if (update.Type == UpdateType.MyChatMember && update.MyChatMember is { } member)
+            {
+                HandleBotMembership(member);
                 return;
             }
 
             if (update.Type == UpdateType.CallbackQuery && update.CallbackQuery is { } query)
             {
+                // В группах кнопок нет: анонс даёт только ссылку на бота. Нажатие
+                // из группы всё равно молча подтверждаем, чтобы клиент не крутил часики.
+                if (query.Message is { } source
+                    && BotMessageFilter.IsGroup(source.Chat.Type))
+                {
+                    await AnswerCallbackQuietlyAsync(query.Id, ct);
+                    return;
+                }
+
                 var chat = new ChatTarget(
                     query.Message?.Chat.Id ?? query.From.Id, query.From.Id);
                 await WithLockAsync(chat.UserId, () => HandleCallbackAsync(chat, query, ct));
@@ -152,11 +198,14 @@ public sealed partial class TelegramBot
 
     /// <summary>
     /// Пропустить ли сообщение в обработку: не от бота, не из канала, не старше
-    /// минуты и адресовано ли оно боту. В группе обычная реплика не адресована.
+    /// минуты и не «обычная реплика». В личке обычный текст без ожидания — молчание.
+    /// Группы сюда не доходят: у них своя ветка.
     /// </summary>
-    private bool TryAcceptMessage(Message message, out string text)
+    private bool TryAcceptMessage(
+        Message message, out string text, out MessageIntent intent)
     {
         text = string.Empty;
+        intent = MessageIntent.Ignore;
 
         if (message.From is null || message.From.IsBot || message.From.Id == _botId)
             return false;
@@ -167,15 +216,18 @@ public sealed partial class TelegramBot
         if (BotMessageFilter.IsStale(message.Date, DateTime.UtcNow))
             return false;
 
-        var isReplyToBot = message.ReplyToMessage?.From?.Id == _botId;
-        return BotMessageFilter.TryTakeAddressedText(
-            message.Text,
-            message.Chat.Type,
-            isReplyToBot,
-            message.Entities,
-            _botUsername,
-            out text);
+        var state = State(message.From.Id);
+        intent = BotMessageFilter.Classify(
+            message.Text, message.Chat.Type, IsAwaitingText(state), out text);
+        return intent != MessageIntent.Ignore;
     }
+
+    /// <summary>Бот ждёт от этого человека текст, а не кнопку.</summary>
+    private static bool IsAwaitingText(UserState state) =>
+        state.AwaitingCode
+        || state.Wizard is CreateRoomWizard { Step: "name" }
+        || state.Wizard is ReportWizard { Step: "reason" }
+        || state.Wizard is PlayerLookupWizard;
 
     private async Task WithLockAsync(long id, Func<Task> action)
     {
@@ -193,13 +245,14 @@ public sealed partial class TelegramBot
 
     // ── текст и команды ─────────────────────────────────────────────────────
 
-    private async Task HandleTextAsync(ChatTarget chat, string raw, CancellationToken ct)
+    private async Task HandleTextAsync(
+        ChatTarget chat, string raw, MessageIntent intent, CancellationToken ct)
     {
         var text = raw.Trim();
         if (text.Length == 0)
             return;
 
-        if (text.StartsWith('/'))
+        if (intent == MessageIntent.Command)
         {
             var command = text.Split(' ', 2)[0].Split('@')[0].ToLowerInvariant();
             switch (command)
@@ -217,7 +270,7 @@ public sealed partial class TelegramBot
                     await ShowLogoutConfirmAsync(chat, null, ct);
                     return;
                 case "/cancel":
-                    State(chat.UserId).Wizard = null;
+                    ResetState(chat.UserId);
                     await ShowMenuAsync(chat, null, ct);
                     return;
                 default:
@@ -228,7 +281,21 @@ public sealed partial class TelegramBot
             }
         }
 
+        // Дальше — только текст, который бот сам запросил. Всё остальное молчит.
         var state = State(chat.UserId);
+
+        if (state.AwaitingCode)
+        {
+            if (IsLobbyCode(text))
+            {
+                await TryAuthenticateAsync(chat, text, ct);
+                return;
+            }
+
+            // Ждали код, прислали что-то другое: не комментируем.
+            return;
+        }
+
         switch (state.Wizard)
         {
             case CreateRoomWizard { Step: "name" } create:
@@ -242,33 +309,23 @@ public sealed partial class TelegramBot
                 await LookupPlayerAsync(chat, null, text, ct);
                 return;
         }
+    }
 
-        // Код из лобби принимаем и когда привязка уже есть: так человек входит
-        // заново или меняет игрока. Успешный вход заменит старую привязку.
-        if (IsLobbyCode(text))
-        {
-            await TryAuthenticateAsync(chat, text, ct);
-            return;
-        }
-
-        if (ActiveBinding(chat.UserId) is null)
-        {
-            await ShowAuthPromptAsync(chat, null, ct);
-            return;
-        }
-
-        await SendAsync(
-            chat,
-            "Не понял. Открой меню — /menu\n" +
-            "Если хочешь выйти из аккаунта: /logout",
-            MenuKeyboard(), ct);
+    private void ResetState(long userId)
+    {
+        var state = State(userId);
+        state.Wizard = null;
+        state.AwaitingCode = false;
     }
 
     private async Task OnStartAsync(ChatTarget chat, CancellationToken ct)
     {
-        State(chat.UserId).Wizard = null;
+        var state = State(chat.UserId);
+        state.Wizard = null;
+
         if (ActiveBinding(chat.UserId) is not null)
         {
+            state.AwaitingCode = false;
             await ShowMenuAsync(chat, null, ct);
             return;
         }
@@ -298,7 +355,9 @@ public sealed partial class TelegramBot
             var result = await _panel.AuthenticateAsync(code, ct);
             _store.Upsert(
                 chat.UserId, result.Profile.Id, result.Profile.Nick, result.Token);
-            State(chat.UserId).Wizard = null;
+            var state = State(chat.UserId);
+            state.Wizard = null;
+            state.AwaitingCode = false;
 
             await ShowMenuAsync(
                 chat, null, ct,
@@ -397,27 +456,33 @@ public sealed partial class TelegramBot
         new[]
         {
             Btn("➕ Создать", "create"),
+            Btn("🏆 Рейтинг", "top:kills:1"),
+        },
+        new[]
+        {
             Btn("👤 Профиль", "profile"),
+            Btn("📊 Матчи", "matches:0:1"),
         },
         new[]
         {
-            Btn("🏆 Матчи", "matches:0:1"),
             Btn("🔍 Игрок", "player"),
-        },
-        new[]
-        {
             Btn("🚨 Мои жалобы", "reports:1"),
-            Btn("👑 Админы", "admins"),
         },
         new[]
         {
+            Btn("👑 Админы", "admins"),
             Btn("📖 Инструкция", "help"),
+        },
+        new[]
+        {
+            Btn("🔑 Ввести код", "authcode"),
             Btn("🚪 Выйти", "logout"),
         },
     });
 
     private static InlineKeyboardMarkup AuthKeyboard() => new(new[]
     {
+        new[] { Btn("🔑 Ввести код", "authcode") },
         new[] { Btn("📖 Инструкция", "help") },
     });
 
@@ -435,6 +500,9 @@ public sealed partial class TelegramBot
     private async Task ShowAuthPromptAsync(
         ChatTarget chat, int? messageId, CancellationToken ct, string? prefix = null)
     {
+        // С этого момента бот ждёт текст — и только код из лобби. Всё прочее молчит.
+        State(chat.UserId).AwaitingCode = true;
+
         var text =
             (string.IsNullOrWhiteSpace(prefix) ? string.Empty : prefix + "\n\n") +
             "👋 Привет! Это бот <b>влалChillow</b>.\n\n" +
@@ -445,15 +513,6 @@ public sealed partial class TelegramBot
             $"Сервер: {Fmt.E(_config.Label)}\n" +
             $"Адрес: <code>{Fmt.E(_config.GameAddress)}</code>\n\n" +
             "Код живёт 30 минут. Бот запомнит тебя и не будет спрашивать каждый раз.";
-
-        if (chat.IsGroup)
-        {
-            text += "\n\n🔒 Код из лобби лучше присылать в личку боту — " +
-                    "в группе его увидят все.";
-            text += _botUsername is null
-                ? "\nЕсли всё же здесь — ответь на это сообщение."
-                : $"\nЕсли всё же здесь — ответь на это сообщение или упомяни @{_botUsername}.";
-        }
 
         await EditOrSendAsync(chat, messageId, text, AuthKeyboard(), ct);
     }
@@ -1151,6 +1210,9 @@ public sealed partial class TelegramBot
     private sealed class UserState
     {
         public Wizard? Wizard { get; set; }
+
+        /// <summary>Бот попросил код из лобби и ждёт именно его.</summary>
+        public bool AwaitingCode { get; set; }
     }
 
     private abstract class Wizard
