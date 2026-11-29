@@ -71,6 +71,12 @@ public sealed partial class WebPanelRouter
         if (request.Method == "GET" && path == "/api/status")
             return WebResponse.Json(_status.Current);
 
+        // Диагностика клиента: страница пишет сюда, что не загрузилось с вики.
+        // Только строка в журнал — без состояния, без ответных данных и без сессии:
+        // это должно работать даже когда всё остальное на странице сломалось.
+        if (request.Method == "POST" && path == "/api/client-error")
+            return ClientError(request);
+
         if (request.Method == "GET" && path == "/api/rooms")
             return WebResponse.Json(BuildRoomsJson(SessionOf(request)));
 

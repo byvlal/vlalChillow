@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b141c">
+<!-- Фоны, обложки и треки идут с static.wikia.nocookie.net. Fandom отдаёт на них
+     404, если в Referer стоит чужой сайт (проверено: с нашим адресом — 404, без
+     заголовка — 206). Заголовок ответа Referrer-Policy делает то же самое, но его
+     теряют старые браузеры и кэш чужой копии страницы; meta работает всегда. -->
+<meta name="referrer" content="no-referrer">
 <title>влалChillow — свой сервер для StandChillow</title>
 <link rel="preload" href="media/Bebasbolt-1.1.4-release.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="media/roboto-400-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
@@ -725,22 +730,26 @@ html[data-btn="white"] .so-btn--play{background:linear-gradient(180deg,#ffffff,#
   -webkit-font-smoothing:antialiased}
 body.is-home{background:var(--so-bg)}
 
-/* ══ фон страницы: арт меню за всем контентом ══
-   Слой fixed внутри экрана: не скроллится, не ловит клики и живёт под
-   карточками. У каждого экрана своя картинка через --so-pagebg. */
+/* ══ фон сайта: ОДИН слой на все экраны ══
+   Раньше слой жил внутри каждого экрана и пересоздавался при каждом переходе,
+   а inset:0 привязывал его к видимой области: адресная строка уезжает —
+   слой меняет высоту, cover пересчитывает масштаб, фон «дёргается».
+   Теперь слой один, вне экранов, и его высота — 100lvh (наибольшая вьюпортная),
+   поэтому скролл и адресная строка его больше не трогают. */
 #view-home,#view-docs,#view-play,#view-profile,#view-top,#view-admin,#view-reports,
 #view-settings,#view-administration,#view-player,#view-match,#view-room{
   position:relative;isolation:isolate;background:transparent;
 }
-.so-pagebg{
-  position:fixed;inset:0;z-index:-1;pointer-events:none;
+#site-bg{
+  position:fixed;top:0;left:0;right:0;z-index:-1;pointer-events:none;
+  height:100vh;height:100lvh;
   background-color:#0b141c;
   background-image:var(--so-pagebg,none);
   background-position:center center;
   background-size:cover;
   background-repeat:no-repeat;
 }
-.so-pagebg::after{
+#site-bg::after{
   content:"";position:absolute;inset:0;
   background:
     radial-gradient(120% 85% at 50% 10%,rgba(5,12,19,0) 0%,rgba(5,12,19,.28) 100%),
@@ -1186,6 +1195,25 @@ body.so-side-open .so-side{transform:none}
 .so-navbtn--out{color:#e0a1a1;border-color:rgba(192,59,59,.35)}
 .so-navbtn--out svg{color:#e0a1a1}
 .so-navbtn--out:hover{border-color:rgba(192,59,59,.7);color:#ffb9b9}
+
+/* ══ разделы в панели: плитки, а не простыня огромных кнопок ══ */
+.so-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.so-tile{
+  display:flex;align-items:center;gap:10px;min-height:44px;
+  padding:10px 12px;border-radius:8px;cursor:pointer;text-align:left;
+  background:rgba(26,44,58,.4);border:1px solid var(--so-line);
+  color:var(--so-text);text-decoration:none;
+  font-family:var(--so-font);font-size:13.5px;letter-spacing:.02em;
+  transition:border-color .15s,background .15s;
+}
+.so-tile svg{width:19px;height:19px;flex:0 0 auto;fill:currentColor;color:var(--so-acc)}
+.so-tile:hover{border-color:var(--so-acc);background:rgba(26,44,58,.68)}
+.so-tile.is-on{border-color:var(--so-acc);background:rgba(26,44,58,.75)}
+.so-tile.is-on svg{color:var(--so-text)}
+.so-tile[hidden]{display:none}
+
+/* ══ нижняя панель телефона: пять иконок, ничего не переносится ══ */
+.so-tabbar{display:none}
 
 /* ── страницы play / profile: общее ── */
 .so-playhead__h{
@@ -1819,6 +1847,24 @@ body.so-side-open .so-side{transform:none}
   display:block;font-family:var(--so-font);font-size:10.5px;letter-spacing:.06em;
   text-transform:none;color:var(--so-muted);margin-top:2px;
 }
+/* Трек идёт с вики и весит несколько мегабайт: без подписи «загрузка…»
+   нажатие выглядит как «кнопка не работает». */
+/* Состояние трека — кнопка: в ошибке по ней можно нажать и повторить.
+   В обычном состоянии это просто подпись, без рамки и фона. */
+.so-music-state{
+  font-family:var(--so-font);font-size:11.5px;letter-spacing:.02em;
+  color:var(--so-muted);background:none;border:0;padding:0;text-align:left;
+  cursor:default;
+}
+.so-music-state[hidden]{display:none}
+.so-music-state--load{color:var(--so-acc)}
+.so-music-state--on{color:#57d98a}
+.so-music-state--err{color:var(--so-red)}
+/* Нажимаемая подпись — только когда нажатие что-то делает. */
+.so-music-state[data-act="retry"],
+.so-music-state[data-act="play"]{
+  cursor:pointer;text-decoration:underline;text-underline-offset:2px;
+}
 .so-set-src{font-size:12px;color:var(--so-muted);line-height:1.5;margin-top:10px}
 .so-set-src a{color:var(--so-acc)}
 .so-set-grid{
@@ -2447,6 +2493,66 @@ img.so-pubav{object-fit:cover;}
   .so-btn:not(.so-btn--sm){width:100%;justify-content:center}
 }
 
+/* ══ навигация: на ПК разделы живут в панели, на телефоне — в нижней панели ══
+   Текстовые ссылки из верхней планки убраны совсем: пять пунктов в строку
+   на телефоне не влезали и переносились, а на ПК дублировали панель. */
+@media (min-width:761px){
+  .so-top nav > a{display:none}
+}
+
+@media (max-width:760px){
+  .so-top{padding:12px 16px}
+  .so-top nav{display:none}
+  .so-top__logo{font-size:19px}
+
+  .so-tabbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:60;
+    display:grid;grid-template-columns:repeat(5,1fr);align-items:end;
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));
+    background:rgba(7,15,23,.95);
+    border-top:1px solid var(--so-line-strong);
+    backdrop-filter:blur(12px);
+  }
+  .so-tab{
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:7px 2px 3px;border:0;background:none;cursor:pointer;
+    color:var(--so-muted);text-decoration:none;
+    font-family:var(--so-font);font-size:10px;letter-spacing:.03em;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .so-tab svg{width:23px;height:23px;fill:currentColor}
+  .so-tab.is-on{color:var(--so-acc)}
+  .so-tab--play{margin-top:-18px}
+  .so-tab--play .so-tab__ico{
+    display:flex;align-items:center;justify-content:center;
+    width:52px;height:52px;border-radius:50%;
+    background:var(--so-acc);color:var(--so-acc-ink);
+    box-shadow:0 8px 20px rgba(0,0,0,.5);
+  }
+  .so-tab--play .so-tab__ico svg{width:26px;height:26px}
+  .so-tab--play span{color:var(--so-text)}
+
+  /* контент не уезжает под панель */
+  body{padding-bottom:calc(62px + env(safe-area-inset-bottom,0px))}
+  .so-hero{min-height:calc(100svh - 62px - env(safe-area-inset-bottom,0px))}
+
+  /* панель-меню: шторка снизу, все разделы плитками */
+  .so-side{
+    top:auto;left:0;right:0;bottom:0;width:auto;max-height:88vh;
+    border-left:0;border-top:1px solid var(--so-line-strong);
+    border-radius:16px 16px 0 0;
+    transform:translateY(103%);
+  }
+  body.so-side-open .so-side{transform:none}
+  .so-side__body{padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+  .so-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .so-tile{
+    flex-direction:column;justify-content:center;gap:6px;
+    padding:12px 4px;font-size:11.5px;text-align:center;line-height:1.25;
+  }
+  .so-tile svg{width:22px;height:22px}
+}
+
 /* ══════════════════════════════════════════════════════════════════
    ЭТАП 2: арт-шапки страниц, баннеры комнат и матчей, живые комнаты,
    мозаика карт, полоса скриншотов и богатые пустые состояния.
@@ -2479,21 +2585,8 @@ img.so-pubav{object-fit:cover;}
 }
 .so-pagehero__d b{color:var(--so-text);font-weight:500}
 .so-pagehero .so-pills{margin-top:22px}
-.so-pagehero__art{
-  position:absolute;inset:0;z-index:0;min-height:0;overflow:hidden;
-  background:radial-gradient(120% 130% at 78% 18%,#1b3b52 0%,#102534 46%,#0b141c 100%);
-}
-.so-pagehero__art img{
-  position:absolute;inset:0;width:100%;height:100%;
-  object-fit:cover;object-position:center 38%;
-}
-.so-pagehero__art::after{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:
-    linear-gradient(90deg,rgba(5,12,19,.96) 0%,rgba(5,12,19,.84) 32%,rgba(5,12,19,.38) 66%,rgba(5,12,19,.1) 100%),
-    linear-gradient(0deg,rgba(5,12,19,.94) 0%,rgba(5,12,19,.2) 58%,rgba(5,12,19,.05) 100%);
-}
-.so-pagehero__art.is-off img{display:none}
+/* Фон шапки убран: тема сайта одна на все страницы, арт версии в заголовке
+   спорил с выбранной темой. Панель остаётся на своём градиенте. */
 
 /* карточка, которая слегка наезжает на низ шапки: форма входа, профиль, гейт */
 #pf-when-anon,#pf-when-auth,#pv-main,#play-gate,#rp-anon{
@@ -2715,11 +2808,6 @@ img.so-pubav{object-fit:cover;}
 @media(max-width:760px){
   .so-pagehero{min-height:300px;margin-top:0}
   .so-pagehero__body{min-height:300px;padding:26px 20px 22px}
-  .so-pagehero__art img{object-position:center 42%}
-  .so-pagehero__art::after{
-    background:
-      linear-gradient(0deg,rgba(5,12,19,.97) 0%,rgba(5,12,19,.8) 54%,rgba(5,12,19,.44) 100%);
-  }
   .so-pagehero__body .so-playhead__h{font-size:clamp(34px,10.5vw,48px)}
   .so-pagehero__d{font-size:13.5px}
   #pf-when-anon,#pf-when-auth,#pv-main,#play-gate,#rp-anon{margin-top:-24px}
@@ -2865,15 +2953,15 @@ img.so-pubav{object-fit:cover;}
 </style>
 </head>
 <body>
+<div id="site-bg" aria-hidden="true"></div>
 
 <!-- ═════════════════════ ГЛАВНАЯ (#/) ═════════════════════ -->
 <div id="view-home" class="so-view">
-  <div class="so-pagebg" aria-hidden="true"></div>
 
   <section class="so-hero" id="hero">
     <div class="so-hero__media">
       <!-- Видео — реальный геймплей с сервера. Без постера на слабых машинах мигнёт чёрным. -->
-      <video class="so-hero__video" id="hero-video" autoplay muted loop playsinline preload="auto"
+      <video class="so-hero__video" id="hero-video" muted loop playsinline preload="metadata"
              poster="media/poster.jpg">
         <source src="media/hero.mp4" type="video/mp4">
       </video>
@@ -3158,7 +3246,6 @@ img.so-pubav{object-fit:cover;}
 
 <!-- ═════════════════════ ИНСТРУКЦИЯ (#/docs) ═════════════════════ -->
 <div id="view-docs" class="so-view" hidden>
-  <div class="so-pagebg" aria-hidden="true"></div>
 
   <div class="so-top so-top--static">
     <a class="so-top__logo" href="#/">ВЛАЛ<b>CHILLOW</b></a>
@@ -3463,7 +3550,6 @@ img.so-pubav{object-fit:cover;}
 
 <!-- ═════════════════════ КОМНАТЫ (#/play) ═════════════════════ -->
 <div id="view-play" hidden>
-  <div class="so-pagebg" aria-hidden="true"></div>
 
   <header class="so-top so-top--static">
     <a class="so-top__logo" href="#/">ВЛАЛ<b>CHILLOW</b></a>
@@ -3491,10 +3577,6 @@ img.so-pubav{object-fit:cover;}
           <span class="so-pill"><span class="so-pill__v" id="s-match">0</span><span class="so-pill__l">В матчах</span></span>
           <span class="so-pill so-pill--big"><span class="so-pill__v" id="s-rooms">0 / 0</span><span class="so-pill__l">Комнат открыто</span></span>
         </div>
-      </div>
-      <div class="so-pagehero__art" aria-hidden="true">
-        <img src="https://static.wikia.nocookie.net/standoff-2/images/c/cb/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.38.1.png/revision/latest/scale-to-width-down/1280?cb=20260428161006&amp;path-prefix=ru"
-             alt="" loading="eager" decoding="async" onerror="this.remove()">
       </div>
     </section>
 
@@ -3655,7 +3737,6 @@ img.so-pubav{object-fit:cover;}
 
 <!-- ═════════════════════ ПРОФИЛЬ (#/profile) ═════════════════════ -->
 <div id="view-profile" hidden>
-  <div class="so-pagebg" aria-hidden="true"></div>
 
   <header class="so-top so-top--static">
     <a class="so-top__logo" href="#/">ВЛАЛ<b>CHILLOW</b></a>
@@ -3677,10 +3758,6 @@ img.so-pubav{object-fit:cover;}
         <h1 class="so-playhead__h">ПРОФИЛЬ <em>ИГРОКА</em></h1>
         <p class="so-pagehero__d">Аккаунт привязан к коду из лобби. Здесь статистика,
            история матчей и жалобы — всё, что сервер помнит о тебе.</p>
-      </div>
-      <div class="so-pagehero__art" aria-hidden="true">
-        <img src="https://static.wikia.nocookie.net/standoff-2/images/3/38/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.36.0.png/revision/latest/scale-to-width-down/1280?cb=20251129105324&amp;path-prefix=ru"
-             alt="" loading="lazy" decoding="async" onerror="this.remove()">
       </div>
     </section>
 
@@ -3771,7 +3848,6 @@ img.so-pubav{object-fit:cover;}
 
 <!-- ═════════════════════ ТОП ИГРОКОВ (#/top) ═════════════════════ -->
 <div id="view-top" hidden>
-  <div class="so-pagebg" aria-hidden="true"></div>
 
   <header class="so-top so-top--static">
     <a class="so-top__logo" href="#/">ВЛАЛ<b>CHILLOW</b></a>
@@ -3794,10 +3870,6 @@ img.so-pubav{object-fit:cover;}
         <p class="so-pagehero__d">Киллы, K/D, время в катках и число матчей — только то,
            что сервер реально записал. Цифры те же, что в профиле: рейтинг ничего
            не досчитывает.</p>
-      </div>
-      <div class="so-pagehero__art" aria-hidden="true">
-        <img src="https://static.wikia.nocookie.net/standoff-2/images/5/59/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.39.0.png/revision/latest/scale-to-width-down/1280?cb=20260616130519&path-prefix=ru"
-             alt="" loading="lazy" decoding="async" onerror="this.remove()">
       </div>
     </section>
 
@@ -3832,7 +3904,6 @@ img.so-pubav{object-fit:cover;}
 
 <!-- ═════════════════════ НАСТРОЙКИ (#/settings) ═════════════════════ -->
 <div id="view-settings" hidden>
-  <div class="so-pagebg" aria-hidden="true"></div>
 
   <header class="so-top so-top--static">
     <a class="so-top__logo" href="#/">ВЛАЛ<b>CHILLOW</b></a>
@@ -3916,6 +3987,8 @@ img.so-pubav{object-fit:cover;}
               <span class="so-switch__track" aria-hidden="true"><i></i></span>
               <span class="so-switch__t">Музыка<small>главного меню</small></span>
             </label>
+            <button class="so-music-state" id="set-music-state" type="button"
+                    aria-live="polite" hidden></button>
           </div>
 
           <p class="so-set-src">Фоны и музыка — <a
@@ -3933,7 +4006,6 @@ img.so-pubav{object-fit:cover;}
 
 <!-- ═════════════════════ АДМИН ПАНЕЛЬ (#/admin) ═════════════════════ -->
 <div id="view-admin" hidden>
-  <div class="so-pagebg" aria-hidden="true"></div>
 
   <header class="so-top so-top--static">
     <a class="so-top__logo" href="#/">ВЛАЛ<b>CHILLOW</b></a>
@@ -3955,10 +4027,6 @@ img.so-pubav{object-fit:cover;}
         <h1 class="so-playhead__h">АДМИН <em>КОНСОЛЬ</em></h1>
         <p class="so-pagehero__d">Операционный центр сервера: игроки, комнаты, жалобы и журнал.
            Вход отдельный — по id и личному паролю.</p>
-      </div>
-      <div class="so-pagehero__art" aria-hidden="true">
-        <img src="https://static.wikia.nocookie.net/standoff-2/images/b/b8/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.37.1.png/revision/latest/scale-to-width-down/1280?cb=20260213113935&amp;path-prefix=ru"
-             alt="" loading="lazy" decoding="async" onerror="this.remove()">
       </div>
     </section>
 
@@ -4373,7 +4441,6 @@ img.so-pubav{object-fit:cover;}
 
 <!-- ═════════════════════ ЖАЛОБЫ (#/reports) ═════════════════════ -->
 <div id="view-reports" hidden>
-  <div class="so-pagebg" aria-hidden="true"></div>
 
   <header class="so-top so-top--static">
     <a class="so-top__logo" href="#/">ВЛАЛ<b>CHILLOW</b></a>
@@ -4397,10 +4464,6 @@ img.so-pubav{object-fit:cover;}
         <p class="so-pagehero__d">Читы, тимкилл, оскорбления или спам — напиши, что случилось.
            Жалоба уходит администрации, а ник и ID цели сервер определяет сам: подставить
            чужого нельзя.</p>
-      </div>
-      <div class="so-pagehero__art" aria-hidden="true">
-        <img src="https://static.wikia.nocookie.net/standoff-2/images/0/01/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_1.1.0.png/revision/latest/scale-to-width-down/1280?cb=20261031090539&amp;path-prefix=ru"
-             alt="" loading="lazy" decoding="async" onerror="this.remove()">
       </div>
     </section>
 
@@ -4570,7 +4633,6 @@ img.so-pubav{object-fit:cover;}
 
 <!-- ═════════════════════ АДМИНИСТРАЦИЯ (#/administration) ═════════════════════ -->
 <div id="view-administration" hidden>
-  <div class="so-pagebg" aria-hidden="true"></div>
 
   <header class="so-top so-top--static">
     <a class="so-top__logo" href="#/">ВЛАЛ<b>CHILLOW</b></a>
@@ -4594,10 +4656,6 @@ img.so-pubav{object-fit:cover;}
            Нажми на ник, чтобы открыть публичный профиль. Бейдж
            <span class="so-badge-adm">ADM</span> значит, что это админ.</p>
       </div>
-      <div class="so-pagehero__art" aria-hidden="true">
-        <img src="https://static.wikia.nocookie.net/standoff-2/images/1/1a/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_1.0.0.png/revision/latest/scale-to-width-down/1280?cb=20260927163617&amp;path-prefix=ru"
-             alt="" loading="lazy" decoding="async" onerror="this.remove()">
-      </div>
     </section>
     <div class="so-admgrid" id="ad-list"></div>
     <div class="so-empty so-empty--rich so-empty--art" id="ad-empty" hidden>
@@ -4612,7 +4670,6 @@ img.so-pubav{object-fit:cover;}
 
 <!-- ═════════════════════ ПУБЛИЧНЫЙ ПРОФИЛЬ (#/profile/<id>) ═════════════════════ -->
 <div id="view-player" hidden>
-  <div class="so-pagebg" aria-hidden="true"></div>
 
   <header class="so-top so-top--static">
     <a class="so-top__logo" href="#/">ВЛАЛ<b>CHILLOW</b></a>
@@ -4636,10 +4693,6 @@ img.so-pubav{object-fit:cover;}
         <h1 class="so-playhead__h">ПРОФИЛЬ <em>ИГРОКА</em></h1>
         <p class="so-pagehero__d">Статистика, состояние и история матчей. Жалоба уходит
            администрации вместе с ID — подставить чужого нельзя.</p>
-      </div>
-      <div class="so-pagehero__art" aria-hidden="true">
-        <img src="https://static.wikia.nocookie.net/standoff-2/images/b/be/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_0.34.0.png/revision/latest/scale-to-width-down/1280?cb=20250611142313&amp;path-prefix=ru"
-             alt="" loading="lazy" decoding="async" onerror="this.remove()">
       </div>
     </section>
 
@@ -4712,7 +4765,6 @@ img.so-pubav{object-fit:cover;}
 
 <!-- ═════════════════════ МАТЧ (#/match/<id>) ═════════════════════ -->
 <div id="view-match" hidden>
-  <div class="so-pagebg" aria-hidden="true"></div>
 
   <header class="so-top so-top--static">
     <a class="so-top__logo" href="#/">ВЛАЛ<b>CHILLOW</b></a>
@@ -4747,7 +4799,6 @@ img.so-pubav{object-fit:cover;}
 </div><!-- /view-match -->
 
 <div id="view-room" hidden>
-  <div class="so-pagebg" aria-hidden="true"></div>
 
   <header class="so-top so-top--static">
     <a class="so-top__logo" href="#/">ВЛАЛ<b>CHILLOW</b></a>
@@ -4782,6 +4833,31 @@ img.so-pubav{object-fit:cover;}
 </div><!-- /view-room -->
 
 <!-- ═════════════════════ ПАНЕЛЬ СПРАВА ═════════════════════ -->
+<!-- Нижняя панель телефона: пять иконок, центральная — комнаты.
+     Живёт вне экранов, поэтому не пересоздаётся при переходах. -->
+<nav class="so-tabbar" id="tabbar" aria-label="Разделы">
+  <a class="so-tab" href="#/" data-tab="home">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 3 11h2.6v9.8h5.1v-5.6h2.6v5.6h5.1V11H21z"/></svg>
+    <span>Главная</span>
+  </a>
+  <a class="so-tab" href="#/docs" data-tab="docs">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h11v2H4z"/></svg>
+    <span>Гайд</span>
+  </a>
+  <a class="so-tab so-tab--play" href="#/play" data-tab="play">
+    <span class="so-tab__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>
+    <span>Комнаты</span>
+  </a>
+  <a class="so-tab" href="#/top" data-tab="top">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4v-8H4zm6 0h4V6h-4zm6 0h4v-5h-4z"/></svg>
+    <span>Топ</span>
+  </a>
+  <button class="so-tab" type="button" data-side-open data-tab="more">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>
+    <span>Ещё</span>
+  </button>
+</nav>
+
 <div class="so-scrim" id="side-scrim"></div>
 <aside class="so-side" id="side" role="dialog" aria-label="Панель">
   <div class="so-side__head">
@@ -4802,21 +4878,6 @@ img.so-pubav{object-fit:cover;}
         <button class="so-acc__gear" id="side-settings" type="button"
                 aria-label="Настройки" title="Настройки"></button>
       </div>
-
-      <button class="so-navbtn so-navbtn--acc" id="side-admin" hidden>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
-        <span>Админ панель</span>
-      </button>
-
-      <div class="so-side__label">Навигация</div>
-      <a class="so-navbtn" href="#/profile" id="side-profile" data-side-nav>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-        <span>Профиль</span>
-      </a>
-      <a class="so-navbtn" href="#/play" id="side-play" data-side-nav>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-        <span>Играть</span>
-      </a>
     </div>
 
     <!-- без кода -->
@@ -4824,7 +4885,7 @@ img.so-pubav{object-fit:cover;}
       <div class="so-side__label">Аккаунт</div>
       <p class="so-note" style="margin-top:0">Войди по коду из чата лобби — профиль, статистика
          и создание комнат живут в аккаунте.</p>
-      <div class="so-formrow" style="margin-top:16px">
+      <div class="so-formrow" style="margin-top:12px">
         <input class="so-input" id="side-code" inputmode="numeric" maxlength="6"
                placeholder="123456" autocomplete="off" aria-label="Код из лобби">
         <button class="so-btn so-btn--sm" id="side-login-btn">ВОЙТИ</button>
@@ -4832,21 +4893,47 @@ img.so-pubav{object-fit:cover;}
       <p class="so-err" id="side-auth-err"></p>
       <p class="so-hint">Нет кода? Зайди в лобби сервера в игре — он напишет его в чат.
          Сгорел — напиши в чате <b>/code</b>.</p>
-      <a class="so-navbtn" href="#/settings" data-side-nav>
-        <i class="so-gearico" aria-hidden="true"></i>
-        <span>Настройки</span>
-      </a>
     </div>
 
-    <div class="so-side__label">Сервер</div>
-    <a class="so-navbtn" href="#/reports" data-side-nav>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L1 21h22L12 2zm0 5l7 12H5l7-12zm-1 4v4h2v-4h-2zm0 5v2h2v-2h-2z"/></svg>
-      <span>Репорты</span>
-    </a>
-    <a class="so-navbtn" href="#/administration" data-side-nav>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
-      <span>Администрация</span>
-    </a>
+    <div class="so-side__label">Разделы</div>
+    <div class="so-tiles">
+      <a class="so-tile" href="#/" data-side-nav data-route="home">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 3 11h2.6v9.8h5.1v-5.6h2.6v5.6h5.1V11H21z"/></svg>
+        <span>Главная</span>
+      </a>
+      <a class="so-tile" href="#/docs" data-side-nav data-route="docs">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h11v2H4z"/></svg>
+        <span>Инструкция</span>
+      </a>
+      <a class="so-tile" href="#/play" data-side-nav data-route="play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        <span>Комнаты</span>
+      </a>
+      <a class="so-tile" href="#/top" data-side-nav data-route="top">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4v-8H4zm6 0h4V6h-4zm6 0h4v-5h-4z"/></svg>
+        <span>Топ</span>
+      </a>
+      <a class="so-tile" href="#/profile" id="side-profile" data-side-nav data-route="profile">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z"/></svg>
+        <span>Профиль</span>
+      </a>
+      <a class="so-tile" href="#/settings" data-side-nav data-route="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 4-2.1-.6a7 7 0 0 0-.7-1.7l1.1-1.9-1.4-1.4-1.9 1.1a7 7 0 0 0-1.7-.7L14 4h-4l-.6 2.1a7 7 0 0 0-1.7.7L5.8 5.7 4.4 7.1l1.1 1.9a7 7 0 0 0-.7 1.7L3 11v2l2.1.6a7 7 0 0 0 .7 1.7l-1.1 1.9 1.4 1.4 1.9-1.1a7 7 0 0 0 1.7.7L10 20h4l.6-2.1a7 7 0 0 0 1.7-.7l1.9 1.1 1.4-1.4-1.1-1.9a7 7 0 0 0 .7-1.7L21 13z"/></svg>
+        <span>Настройки</span>
+      </a>
+      <a class="so-tile" href="#/reports" data-side-nav data-route="reports">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22zM11 9h2v6h-2zm0 8h2v2h-2z"/></svg>
+        <span>Репорты</span>
+      </a>
+      <a class="so-tile" href="#/administration" data-side-nav data-route="administration">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+        <span>Администрация</span>
+      </a>
+      <button class="so-tile" id="side-admin" type="button" data-route="admin" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5z"/></svg>
+        <span>Админ панель</span>
+      </button>
+    </div>
 
   </div>
   <div class="so-side__foot">
@@ -5332,6 +5419,22 @@ var menuTrack = 0;
 var menuMusicOn = true;
 var menuAudio = null;
 var menuAudioArmed = false;
+/* Трек — не поток в <audio>, а скачанный blob: медиаэлемент в Chrome держит
+   данные в своём кэше в памяти, и после F5 качал 6–10 МБ заново. fetch кладёт
+   файл в обычный HTTP-кэш (Fandom отдаёт max-age=1y), поэтому перезагрузка
+   играет с диска без сети. */
+var menuTrackUrl = '';
+var menuTrackBlob = '';
+var menuTrackMode = '';        /* '' | 'blob' | 'stream' — откуда играет элемент */
+var menuTrackFetch = null;
+var menuTrackPending = null;   /* закачка, которая уже идёт: тап её не перезапускает */
+var menuCacheMode = 'force-cache'; /* после битой записи в кэше — 'no-cache' */
+/* Сторож закачки: молчащий поток — главная причина «висит 99%».
+   Это переменные, а не константы: тест подставляет короткие, чтобы не ждать 8 с. */
+var musicStallMs = 8000;
+var musicSlowMs = 20000;
+var musicTrace = [];           /* шаги текущей загрузки — одной строкой в лог */
+var menuLifecycleBound = false;
 var settingsPane = 'appearance';
 
 function storageGet(key){
@@ -5404,32 +5507,329 @@ function selectMenuTrack(i){
   playMenuMusic();
 }
 
-function playMenuMusic(){
-  if (!menuMusicOn) return;
-  var tr = currentMenuTrack();
-  if (!tr) return;
-
-  if (!menuAudio){
-    menuAudio = new Audio();
-    menuAudio.loop = true;
-    menuAudio.volume = 0.35;
-    menuAudio.preload = 'none';
-  }
-  if (menuAudio.getAttribute('src') !== tr.u) menuAudio.setAttribute('src', tr.u);
-
-  /* jsdom и браузеры без mp3 не умеют play(): молча ждём, без шума в консоли. */
-  if (!menuCanPlay(menuAudio)) return;
-
-  var p = null;
-  try { p = menuAudio.play(); } catch (e) { p = null; }
-  if (p && typeof p.catch === 'function'){
-    /* Автозапуск запрещён до первого касания — сыграем на нём. */
-    p.catch(function(){ armMenuAudio(); });
-  }
+/* Надпись под тумблером музыки. act: '' — просто текст, 'play' — нажать,
+   чтобы заиграть, 'retry' — повторить закачку. Врать нельзя: «загрузка 99%»
+   навсегда — это и была главная жалоба. */
+function setMusicState(text, kind, act){
+  var el = $('set-music-state');
+  if (!el) return;
+  el.textContent = text || '';
+  el.className = 'so-music-state' + (kind ? ' so-music-state--' + kind : '');
+  el.hidden = !text;
+  el.setAttribute('data-act', act || '');
 }
 
-/* Браузеры не дают автозапуск до первого жеста. Один раз слушаем страницу
-   и включаем музыку, если тумблер не выключен. */
+/* Шаги одной загрузки копим и отправляем в лог сервера одной строкой:
+   так видно, где именно рвётся — тап, закачка, play или декодер. */
+function musicStep(s){
+  musicTrace.push(s);
+  if (musicTrace.length > 14) musicTrace.shift();
+}
+function musicFlush(tail){
+  if (!musicTrace.length) return;
+  var steps = musicTrace.join(' → ');
+  musicTrace = [];
+  reportMediaError('life', menuTrackUrl || '', tail ? steps + ' → ' + tail : steps);
+}
+
+/* Скачать трек в blob. Прогресс — настоящий: у Fandom есть Content-Length,
+   поэтому «загрузка 43%» честная, а не бегущая полоска. И сторож: поток,
+   который замолчал, отменяется, а не висит на «99%» до перезагрузки. */
+function musicLoad(url){
+  /* Старый браузер без fetch: пусть тянет медиаэлемент, как раньше. */
+  if (typeof fetch !== 'function')
+    return Promise.reject(new Error('fetch недоступен'));
+
+  /* Предыдущую закачку гасим: она уже не нужна. */
+  if (menuTrackFetch){
+    var old = menuTrackFetch;
+    menuTrackFetch = null;
+    try { old.abort(); } catch (e) { /* уже отменена */ }
+  }
+
+  var ctl = null;
+  try { ctl = new AbortController(); } catch (e) { ctl = null; }
+  menuTrackFetch = ctl;
+
+  var startedAt = Date.now();
+  var lastByteAt = startedAt;
+  var total = 0;
+  var got = 0;
+  var watchdog = 0;
+  var done = false;
+
+  return new Promise(function(resolve, reject){
+    var finish = function(err, blob){
+      if (done) return;
+      done = true;
+      if (watchdog){ clearInterval(watchdog); watchdog = 0; }
+      if (menuTrackFetch === ctl) menuTrackFetch = null;
+      if (err) reject(err); else resolve(blob);
+    };
+
+    /* Причина, по которой закачку оборвали мы сами: 'stall' — тишина в эфире,
+       'slow' — качаем слишком долго. Вызывающий решает играть потоком. */
+    var giveUp = function(reason){
+      var e = new Error(reason === 'stall' ? 'поток встал' : 'слишком медленно');
+      e.name = 'MusicTimeout';
+      e.reason = reason;
+      finish(e);
+      if (ctl){ try { ctl.abort(); } catch (x) { /* уже */ } }
+    };
+
+    watchdog = setInterval(function(){
+      var now = Date.now();
+      if (now - lastByteAt > musicStallMs){ giveUp('stall'); return; }
+      /* «Медленно» — только если докачали меньше половины: почти готовый
+         файл обрывать нельзя, иначе теряем уже скачанное. */
+      if (total > 0 && got * 2 < total && now - startedAt > musicSlowMs) giveUp('slow');
+    }, 250);
+
+    var opts = { cache: menuCacheMode, referrerPolicy: 'no-referrer' };
+    if (ctl) opts.signal = ctl.signal;
+
+    fetch(url, opts).then(function(res){
+      if (done) return null;
+      if (!res.ok){
+        var bad = new Error('HTTP ' + res.status);
+        bad.name = 'MusicHttp';
+        finish(bad);
+        return null;
+      }
+      total = Number(res.headers.get('content-length')) || 0;
+      if (!res.body || !res.body.getReader) return res.blob();
+
+      var reader = res.body.getReader();
+      var parts = [];
+      var pump = function(){
+        return reader.read().then(function(step){
+          if (done) return null;
+          if (step.done) return new Blob(parts, { type: 'audio/mpeg' });
+          parts.push(step.value);
+          got += step.value.length;
+          lastByteAt = Date.now();
+          if (total > 0)
+            setMusicState('загрузка ' + Math.min(100, Math.floor(got * 100 / total)) + '%', 'load');
+          else
+            setMusicState('загрузка ' + (got / 1048576).toFixed(1) + ' МБ', 'load');
+          return pump();
+        });
+      };
+      return pump();
+    }).then(function(blob){
+      if (done) return;
+      /* Битая запись в кэше отдаёт меньше байт, и обрезанный mp3 может
+         не заиграть вовсе — сверяем с Content-Length. Сжатый ответ даёт
+         blob.size больше total, поэтому проверяем только «меньше». */
+      if (blob && total > 0 && blob.size && blob.size < total){
+        var short = new Error('недокачано ' + blob.size + '/' + total);
+        short.name = 'MusicShort';
+        finish(short);
+        return;
+      }
+      finish(null, blob);
+    }, function(err){
+      if (done) return;
+      if (err && (err.name === 'AbortError' || err.name === 'MusicTimeout')){
+        finish(err);
+        return;
+      }
+      var net = new Error((err && err.message) || String(err));
+      net.name = 'MusicNet';
+      finish(net);
+    });
+  });
+}
+
+/* Трек с вики отдаётся секундами: показываем прогресс, а ошибку — текстом,
+   по которому можно нажать. Молчаливая тишина выглядит как мёртвая кнопка. */
+function ensureMenuAudio(){
+  if (menuAudio) return menuAudio;
+  var a = new Audio();
+  a.loop = true;
+  a.volume = 0.35;
+  a.preload = 'auto';
+  /* Запасной прямой стрим тоже без Referer: иначе Fandom ответит 404. */
+  try { a.setAttribute('referrerpolicy', 'no-referrer'); } catch (e) { /* старый браузер */ }
+  a.addEventListener('playing', function(){
+    setMusicState('играет', 'on');
+    musicStep('playing');
+    musicFlush('ok');
+  });
+  a.addEventListener('waiting', function(){
+    if (!menuMusicOn) return;
+    if (menuTrackMode === 'stream') setMusicState('буферизация…', 'load');
+  });
+  a.addEventListener('error', function(){
+    if (!menuMusicOn) return;
+    /* Снятый src тоже даёт error — это не сбой трека. */
+    if (!a.getAttribute('src')) return;
+    var code = a.error ? a.error.code : '?';
+    reportMediaError('audio', menuTrackUrl || a.currentSrc || '', 'error ' + code);
+    musicStep('audio error ' + code);
+    musicFlush('не играет');
+    setMusicState('не загрузилось · повторить', 'err', 'retry');
+  });
+  menuAudio = a;
+  return a;
+}
+
+/* Ошибки медиа уходят в лог сервера: иначе «не играет» — это опять угадывание. */
+function reportMediaError(where, url, detail){
+  try {
+    fetch('api/client-error', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      cache: 'no-store',
+      body: where + ' | ' + detail + ' | ' + url
+    }).catch(function(){ /* лог — не повод ломать страницу */ });
+  } catch (e) { /* ignore */ }
+}
+
+function resumeMenuAudio(){
+  var audio = ensureMenuAudio();
+  /* Браузер без mp3: честно говорим, а не молчим с вечной «загрузкой». */
+  if (!menuCanPlay(audio)){
+    setMusicState('браузер не играет mp3', 'err');
+    musicFlush('canPlayType пусто');
+    return;
+  }
+  var p = null;
+  try { p = audio.play(); } catch (e) { p = null; }
+  if (!p || typeof p.then !== 'function') return;
+
+  p.then(function(){
+    musicStep('play ok');
+  }, function(err){
+    var name = (err && err.name) || '?';
+    if (name === 'NotAllowedError'){
+      /* Звук без касания Chrome не даёт. Это не сбой — ждём тап. */
+      musicStep('play NotAllowed');
+      musicFlush('ждём тап');
+      setMusicState('нажми, чтобы играть', 'load', 'play');
+      armMenuAudio();
+      return;
+    }
+    reportMediaError('play', menuTrackUrl || '', name + ': ' + ((err && err.message) || ''));
+    musicStep('play ' + name);
+    musicFlush('не играет');
+    setMusicState('не загрузилось · повторить', 'err', 'retry');
+  });
+}
+
+function playMenuMusic(){
+  if (!menuMusicOn){ setMusicState(''); return; }
+  var tr = currentMenuTrack();
+  if (!tr) return;
+  var url = tr.u;
+
+  /* Трек уже привязан к элементу — играем, сети не касаемся. */
+  if (menuTrackUrl === url && (menuTrackBlob || menuTrackMode === 'stream')){
+    resumeMenuAudio();
+    return;
+  }
+
+  /* Тап во время закачки не начинает её заново — ждём ту, что уже идёт. */
+  if (menuTrackPending && menuTrackPending.url === url) return;
+
+  startMenuLoad(url);
+}
+
+function startMenuLoad(url){
+  var job = { url: url, at: Date.now() };
+  menuTrackPending = job;
+  musicTrace = [];
+  musicStep('start');
+  setMusicState('загрузка…', 'load');
+
+  musicLoad(url).then(function(blob){
+    if (menuTrackPending === job) menuTrackPending = null;
+    menuCacheMode = 'force-cache';
+    /* Пока качали, музыку выключили — играть не надо, но blob пригодится. */
+    if (!menuMusicOn) return;
+    /* Пока качали, выбрали другую тему — этот трек уже не нужен. */
+    if (currentMenuTrack() && currentMenuTrack().u !== url) return;
+
+    musicStep('100% ' + blob.size + 'b ' +
+      ((Date.now() - job.at) / 1000).toFixed(1) + 's');
+
+    var audio = ensureMenuAudio();
+    var prev = menuTrackBlob;
+    menuTrackBlob = URL.createObjectURL(blob);
+    menuTrackUrl = url;
+    menuTrackMode = 'blob';
+    audio.src = menuTrackBlob;
+    /* Старый blob отзываем только после переключения src: иначе элемент
+       успевает сообщить об ошибке и лог получает ложную запись. */
+    if (prev){
+      try { URL.revokeObjectURL(prev); } catch (e) { /* уже отозван */ }
+    }
+    setMusicState('100% · готово', 'load');
+    resumeMenuAudio();
+  }, function(err){
+    if (menuTrackPending === job) menuTrackPending = null;
+    if (!menuMusicOn) return;
+    /* Закачку заменили (сменили тему) — молча. */
+    if (err && err.name === 'AbortError') return;
+    if (currentMenuTrack() && currentMenuTrack().u !== url) return;
+
+    var why = (err && err.reason) || '';
+    musicStep('fail ' + ((err && err.name) || '?') + (why ? '/' + why : ''));
+    reportMediaError('fetch', url, ((err && err.name) || '?') + ': ' +
+      ((err && err.message) || String(err)));
+    /* Обрыв, тишина или битая запись в кэше: следующий раз качаем мимо кэша. */
+    if (err && (err.name === 'MusicNet' || err.name === 'MusicShort' ||
+                err.name === 'MusicTimeout'))
+      menuCacheMode = 'no-cache';
+    /* Не держим человека за «99%»: играем потоком, элемент начнёт через
+       пару секунд, пока файл докачивается. */
+    menuPlayStream(url, why);
+  });
+}
+
+/* Запасной путь: элемент тянет файл сам. Медленнее в кэше, зато играет
+   сразу и переживает битую запись в кэше. */
+function menuPlayStream(url, why){
+  var audio = ensureMenuAudio();
+  if (!menuCanPlay(audio)){
+    setMusicState('браузер не играет mp3', 'err');
+    musicFlush('нет mp3');
+    return;
+  }
+  var prev = menuTrackBlob;
+  menuTrackBlob = '';
+  menuTrackUrl = url;
+  menuTrackMode = 'stream';
+  audio.src = url;
+  if (prev){
+    try { URL.revokeObjectURL(prev); } catch (e) { /* уже отозван */ }
+  }
+  setMusicState(why === 'slow' ? 'медленно · играю потоком…' : 'играю потоком…', 'load');
+  musicStep('stream');
+  resumeMenuAudio();
+}
+
+/* «Повторить» после ошибки: сбрасываем неудачу и пробуем снова мимо кэша —
+   иначе битая запись вернёт тот же обрыв. */
+function retryMenuMusic(){
+  var audio = menuAudio;
+  if (audio){
+    try { audio.pause(); } catch (e) { /* не играло */ }
+    audio.removeAttribute('src');
+  }
+  if (menuTrackBlob){
+    try { URL.revokeObjectURL(menuTrackBlob); } catch (e) { /* уже отозван */ }
+  }
+  menuTrackBlob = '';
+  menuTrackUrl = '';
+  menuTrackMode = '';
+  menuTrackPending = null;
+  menuCacheMode = 'no-cache';
+  playMenuMusic();
+}
+
+/* Браузеры не дают автозапуск до первого жеста. Слушаем страницу и включаем
+   музыку на первом же касании — трек к этому моменту уже в памяти. */
 function armMenuAudio(){
   if (menuAudioArmed) return;
   menuAudioArmed = true;
@@ -5437,12 +5837,42 @@ function armMenuAudio(){
     document.removeEventListener('pointerdown', once, true);
     document.removeEventListener('keydown', once, true);
     document.removeEventListener('touchstart', once, true);
+    document.removeEventListener('click', once, true);
     menuAudioArmed = false;
     if (menuMusicOn) playMenuMusic();
   };
   document.addEventListener('pointerdown', once, true);
   document.addEventListener('keydown', once, true);
   document.addEventListener('touchstart', once, true);
+  document.addEventListener('click', once, true);
+}
+
+/* ── музыка не играет в фоне ──────────────────────────────────────────
+   Свернул сайт, ушёл в другое приложение, закрыл вкладку — пауза сразу.
+   Вернулся — играем с того же места: трек уже в памяти, сеть не нужна. */
+function pauseMenuMusic(){
+  if (menuAudio){
+    try { menuAudio.pause(); } catch (e) { /* не играло */ }
+  }
+}
+
+function resumeMenuMusic(){
+  if (!menuMusicOn) return;
+  playMenuMusic();
+}
+
+function initMenuAudioLifecycle(){
+  if (menuLifecycleBound) return;
+  menuLifecycleBound = true;
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) pauseMenuMusic();
+    else resumeMenuMusic();
+  });
+  window.addEventListener('pagehide', pauseMenuMusic);
+  /* pageshow с persisted — возврат из кэша браузера, где страница «спала». */
+  window.addEventListener('pageshow', function(e){
+    if (e && e.persisted) resumeMenuMusic();
+  });
 }
 
 function setMenuMusic(on){
@@ -5451,7 +5881,10 @@ function setMenuMusic(on){
   var cb = $('set-music');
   if (cb) cb.checked = menuMusicOn;
   if (menuMusicOn) playMenuMusic();
-  else if (menuAudio) menuAudio.pause();
+  else {
+    if (menuAudio) menuAudio.pause();
+    setMusicState('');
+  }
 }
 
 function syncThemeCards(){
@@ -5587,6 +6020,15 @@ function initSettings(){
     setMenuMusic(music.checked);
   });
 
+  /* «Повторить» после ошибки и «нажми, чтобы играть» — одна кнопка,
+     два разных действия. */
+  var state = $('set-music-state');
+  if (state) state.addEventListener('click', function(){
+    var act = state.getAttribute('data-act');
+    if (act === 'retry') retryMenuMusic();
+    else if (act === 'play') resumeMenuAudio();
+  });
+
   var gear = $('side-settings');
   if (gear) gear.addEventListener('click', function(){
     closeSide();
@@ -5595,6 +6037,7 @@ function initSettings(){
   });
 
   armMenuAudio();
+  initMenuAudioLifecycle();
   if (menuMusicOn) playMenuMusic();
 }
 
@@ -9769,6 +10212,14 @@ function init(){
   });
 
   /* панель справа: кнопки ПАНЕЛЬ на всех страницах, крестик, скрим, навигация */
+  /* Кнопка панели в верхней планке: иконка и слово «МЕНЮ». Планок двенадцать
+     (по одной на экран), поэтому разметку правит одна функция, а не двенадцать
+     копий в HTML. */
+  Array.prototype.forEach.call(document.querySelectorAll('.so-sidebtn'), function(b){
+    b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">' +
+      '<path d="M4 7h16M4 12h16M4 17h10"/></svg><span>МЕНЮ</span>';
+  });
   Array.prototype.forEach.call(
     document.querySelectorAll('[data-side-open]'),
     function(b){ b.addEventListener('click', openSide); });
@@ -10097,10 +10548,20 @@ var heroOnScreen = true;
 
 /* Видео играет только когда hero на экране, вкладка активна и зритель не
    просил «без движения». Иначе — пауза: батарея телефона скажет спасибо. */
+/* 18 МБ геймплея на мобильном интернете — это не «медленно», это счёт за трафик.
+   Поэтому автоплей решает не атрибут, а этот тест: экономия трафика и 2G
+   показывают постер, остальные смотрят видео. */
+function heroVideoAllowed(){
+  var c = navigator.connection || {};
+  if (c.saveData) return false;
+  var t = c.effectiveType || '';
+  return t !== 'slow-2g' && t !== '2g';
+}
+
 function syncHeroVideo(){
   if (!heroVideo) return;
   var want = homeView && !homeView.hidden && heroOnScreen &&
-             !document.hidden && !reduceMotion;
+             !document.hidden && !reduceMotion && heroVideoAllowed();
   if (want && heroVideo.paused) {
     var p = heroVideo.play();
     if (p && p.catch) p.catch(function(){ /* постер остаётся кадром-заглушкой */ });
@@ -10388,6 +10849,29 @@ function currentRoute(){
   return 'home';
 }
 
+/* Подсветка текущего раздела: нижняя панель и плитки в меню.
+   Экран без своей иконки (матч, комната, чужой профиль) подсвечивает «Ещё»,
+   чтобы панель не выглядела пустой. */
+function syncNav(){
+  var route = currentRoute();
+  var tab = route === 'home' ? 'home'
+          : route === 'docs' ? 'docs'
+          : route === 'play' ? 'play'
+          : route === 'top' ? 'top' : 'more';
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function(el){
+    var on = el.getAttribute('data-tab') === tab;
+    el.classList.toggle('is-on', on);
+    if (on) el.setAttribute('aria-current', 'page');
+    else el.removeAttribute('aria-current');
+  });
+
+  var tile = route === 'player' ? 'profile' : route;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-route]'), function(el){
+    el.classList.toggle('is-on', el.getAttribute('data-route') === tile);
+  });
+}
+
 function applyRoute(){
   if (!homeView || !playView || !docsView || !profileView || !topView ||
       !adminView || !settingsView || !reportsView || !administrationView || !playerView ||
@@ -10480,6 +10964,7 @@ function applyRoute(){
     onTop ? topView : onAdmin ? adminView : onSettings ? settingsView :
     onReports ? reportsView : onAdministration ? administrationView :
     onPlayer ? playerView : onMatch ? matchView : onRoom ? roomView : homeView);
+  syncNav();
   syncHeroVideo();
 }
 
@@ -10649,6 +11134,16 @@ if (typeof window !== 'undefined') {
     get menuTrack(){ return menuTrack; },
     get menuMusicOn(){ return menuMusicOn; },
     get menuAudioSrc(){ return menuAudio ? (menuAudio.getAttribute('src') || '') : ''; },
+    get menuAudio(){ return menuAudio; },
+    get menuTrackUrl(){ return menuTrackUrl; },
+    get menuTrackMode(){ return menuTrackMode; },
+    get musicStallMs(){ return musicStallMs; },
+    set musicStallMs(v){ musicStallMs = v; },
+    get musicSlowMs(){ return musicSlowMs; },
+    set musicSlowMs(v){ musicSlowMs = v; },
+    musicLoad: musicLoad, playMenuMusic: playMenuMusic, retryMenuMusic: retryMenuMusic,
+    pauseMenuMusic: pauseMenuMusic, resumeMenuMusic: resumeMenuMusic,
+    menuPlayStream: menuPlayStream,
     get settingsPane(){ return settingsPane; },
     joinCmd: joinCmd, describeError: describeError,
     showJoinModal: showJoinModal, closeJoinModal: closeJoinModal,
