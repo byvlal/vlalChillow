@@ -59,7 +59,14 @@ public static class HostBootstrap
             AdminStore.ResolveDirectory(ServerConfig.LastLoadedPath), Console.WriteLine);
         Console.WriteLine($"[auth] хранилище админов: {adminStore.Directory}");
 
-        using var web = new WebPanelHost(serverConfig, avatars, adminStore);
+        // Привязки Telegram создаются до панели и игры: один объект на процесс,
+        // иначе игра и сайт разойдутся в том, кто привязан.
+        var tgLinks = new TgLinks(Path.Combine(adminStore.Directory, "tg-links.json"));
+        var botIdentity = new BotIdentity(
+            Path.Combine(adminStore.Directory, "tgbot", "bot.json"));
+
+        using var web = new WebPanelHost(
+            serverConfig, avatars, adminStore, tgLinks: tgLinks, botIdentity: botIdentity);
         if (web.TryStart(out var webError))
         {
             Console.WriteLine($"[web] открыт: http://{serverConfig.Web.BindAddress}:{web.Port}/");
@@ -196,6 +203,8 @@ public static class HostBootstrap
             config: serverConfig,
             avatars: avatars,
             adminStore: adminStore);
+        // Тот же объект привязок, что у панели: привязка с сайта сразу видна игре.
+        game.TgLinks = tgLinks;
         gameRef = game;
         plugins.AttachHost(game);
         plugins.LoadAll();

@@ -4,7 +4,7 @@ using Xunit;
 namespace StandChillow.LanServer.Tests;
 
 /// <summary>
-/// Срок бана: границы из ТЗ (10 минут … 14 дней) и показ остатка игроку.
+/// Срок бана: границы из ТЗ (10 минут … 90 дней) и показ остатка игроку.
 /// </summary>
 public sealed class BanDurationTests
 {
@@ -14,6 +14,8 @@ public sealed class BanDurationTests
     [InlineData("6h", 360)]
     [InlineData("3d", 4320)]
     [InlineData("14d", 20160)]
+    [InlineData("15d", 21600)]
+    [InlineData("90d", 129600)]
     [InlineData("1d12h", 2160)]
     [InlineData("336h", 20160)]
     [InlineData("90", 90)]
@@ -33,7 +35,7 @@ public sealed class BanDurationTests
     [Theory]
     [InlineData("9m")]      // меньше 10 минут
     [InlineData("5s")]
-    [InlineData("15d")]     // больше 14 дней
+    [InlineData("91d")]     // больше 90 дней
     [InlineData("perm")]    // бессрочных нет
     [InlineData("навсегда")]
     [InlineData("abc")]

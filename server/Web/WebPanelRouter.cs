@@ -77,6 +77,16 @@ public sealed partial class WebPanelRouter
         if (request.Method == "POST" && path == "/api/client-error")
             return ClientError(request);
 
+        // Картинки и музыка вики: отдаём из своего кэша, чтобы VPN и блокировки
+        // Fandom не ломали оформление. Проверка ссылки — в ArtCache.
+        if (request.Method == "GET" && path == ArtPath)
+            return Art(request);
+
+        // Бот заливает свои привязки: у кого они уже есть, тому код заново не нужен.
+        // Ключ бота проверяется внутри: путь общий с сайтом.
+        if (request.Method == "POST" && path == TgSyncPath)
+            return TgSync(request);
+
         if (request.Method == "GET" && path == "/api/rooms")
             return WebResponse.Json(BuildRoomsJson(SessionOf(request)));
 
@@ -294,7 +304,7 @@ public sealed partial class WebPanelRouter
         if (TryParseRoomPath(path, out _))
             return WithAllow("GET", WebResponse.Text("405", 405));
 
-        if (path is "/api/auth" or "/api/logout" or "/api/reports"
+        if (path is "/api/auth" or "/api/logout" or "/api/reports" or "/api/tg-sync"
             or "/api/admin/login" or "/api/admin/logout"
             or "/api/admin/test-login"
             or "/api/admin/customid" or "/api/admin/ban" or "/api/admin/unban"
@@ -534,6 +544,11 @@ public sealed partial class WebPanelRouter
         if (BannedRefusal(session) is { } banned)
             return banned;
 
+        // Привязка Telegram — до всего остального: без неё играть нельзя, и человек
+        // должен увидеть «привяжи», а не «тебя нет в лобби».
+        if (_options.TgLinks is { } tgLinks && !tgLinks.IsLinked(session.PlayerId))
+            return TgRequired(session);
+
         CreateRoomRequest? parsed;
         try
         {
@@ -696,6 +711,26 @@ public sealed class WebPanelRouterOptions
     /// Префикс подпути за прокси (например <c>/vlalchillow</c>). Пусто — панель в корне.
     /// </summary>
     public string BasePath { get; init; } = "";
+
+    /// <summary>
+    /// Кэш картинок и музыки вики. <c>null</c> — раздача <c>/api/art</c> выключена.
+    /// </summary>
+    public ArtCache? Art { get; init; }
+
+    /// <summary>
+    /// Привязки «игрок ↔ Telegram». <c>null</c> — привязка не требуется (тесты,
+    /// сервер без бота) и игра работает как раньше.
+    /// </summary>
+    public TgLinks? TgLinks { get; init; }
+
+    /// <summary>Имя бота и ссылки <c>t.me/…?start=код</c>.</summary>
+    public BotIdentity? Bot { get; init; }
+
+    /// <summary>
+    /// Код для бота по игроку: живой или новый. Нужен отказу «привяжи Telegram»,
+    /// чтобы кнопка вела сразу в нужный чат с нужным кодом.
+    /// </summary>
+    public Func<int, string, string?>? LoginCodeFor { get; init; }
 
     /// <summary>
     /// Поднять игровую комнату по записи реестра. Возвращает текст ошибки или <c>null</c>.

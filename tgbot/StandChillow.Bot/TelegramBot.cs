@@ -104,6 +104,11 @@ public sealed partial class TelegramBot
             Log($"панель пока не отвечает: {ex.Message}");
         }
 
+        // Сервер могли обновить позже бота: тогда первая заливка не пройдёт,
+        // и без повтора бот так и остался бы для сайта безымянным.
+        if (!await SyncTgLinksAsync(ct))
+            _ = Task.Run(() => RetrySyncTgLinksAsync(ct), ct);
+
         var receiver = new ReceiverOptions
         {
             AllowedUpdates = new[]
@@ -158,7 +163,8 @@ public sealed partial class TelegramBot
                 if (!TryAcceptMessage(message, out var text, out var intent))
                     return;
 
-                var chat = new ChatTarget(message.Chat.Id, message.From.Id);
+                var chat = new ChatTarget(
+                    message.Chat.Id, message.From.Id, DisplayNameOf(message.From));
                 await WithLockAsync(chat.UserId, () =>
                 {
                     // Пока ждали очередь этого человека, сообщение могло состариться.
@@ -259,7 +265,10 @@ public sealed partial class TelegramBot
             switch (command)
             {
                 case "/start":
-                    await OnStartAsync(chat, ct);
+                    // t.me/бот?start=<код> — код приходит прямо в команде.
+                    var parts = text.Split(' ', 2);
+                    await OnStartAsync(
+                        chat, ct, parts.Length > 1 ? parts[1].Trim() : null);
                     return;
                 case "/menu":
                     await ShowMenuAsync(chat, null, ct);
@@ -319,10 +328,19 @@ public sealed partial class TelegramBot
         state.AwaitingCode = false;
     }
 
-    private async Task OnStartAsync(ChatTarget chat, CancellationToken ct)
+    private async Task OnStartAsync(
+        ChatTarget chat, CancellationToken ct, string? payload = null)
     {
         var state = State(chat.UserId);
         state.Wizard = null;
+
+        // Человек нажал «привязать» на сайте — код уже летит в ссылке. Заставлять
+        // переписывать его руками значит терять людей на ровном месте.
+        if (!string.IsNullOrWhiteSpace(payload) && IsLobbyCode(payload))
+        {
+            await TryAuthenticateAsync(chat, payload, ct);
+            return;
+        }
 
         if (ActiveBinding(chat.UserId) is not null)
         {
@@ -334,8 +352,9 @@ public sealed partial class TelegramBot
         await ShowAuthPromptAsync(chat, null, ct);
     }
 
+    /// <summary>Код из лобби: шесть цифр обычный, девять — код теневого лобби.</summary>
     private static bool IsLobbyCode(string text) =>
-        text.Length == 6 && text.All(char.IsAsciiDigit);
+        text.Length is 6 or 9 && text.All(char.IsAsciiDigit);
 
     private async Task TryAuthenticateAsync(ChatTarget chat, string code, CancellationToken ct)
     {
@@ -353,7 +372,8 @@ public sealed partial class TelegramBot
 
         try
         {
-            var result = await _panel.AuthenticateAsync(code, ct);
+            var result = await _panel.AuthenticateAsync(
+                code, chat.UserId, chat.Name, ct);
             _store.Upsert(
                 chat.UserId, result.Profile.Id, result.Profile.Nick, result.Token);
             var state = State(chat.UserId);
@@ -388,6 +408,19 @@ public sealed partial class TelegramBot
                 chat,
                 $"Аккаунт забанен на сервере «{Fmt.E(_config.Label)}». Вход закрыт.",
                 AuthKeyboard(), ct);
+            return;
+        }
+        catch (PanelApiException ex) when (ex.Code is "tg_taken" or "player_taken")
+        {
+            // Один Telegram — один аккаунт. Меняем только текст, вход не открываем.
+            var text = ex.Code == "tg_taken"
+                ? $"Этот Telegram уже привязан к другому аккаунту на «{Fmt.E(_config.Label)}».\n\n" +
+                  "Один Telegram — один аккаунт: привязку не переносим.\n" +
+                  "Верни прежний ник в игре или напиши владельцу."
+                : $"К аккаунту на «{Fmt.E(_config.Label)}» уже привязан другой Telegram.\n\n" +
+                  "Привязку не меняем: так бан не обойти вторым аккаунтом.";
+
+            await SendAsync(chat, text, AuthKeyboard(), ct);
             return;
         }
         catch (PanelApiException ex)
@@ -498,6 +531,40 @@ public sealed partial class TelegramBot
 
     private static InlineKeyboardButton Btn(string text, string data) => new(text, data);
 
+    /// <summary>
+    /// «Нужна привязка» — без длинной инструкции и с одной кнопкой.
+    /// </summary>
+    /// <remarks>
+    /// Сюда попадают из меню: человек уже видел приветствие, ему нужно ровно одно
+    /// действие — прислать код из лобби. Лишние кнопки только размывают выбор.
+    /// </remarks>
+    private async Task ShowNeedBindAsync(
+        ChatTarget chat, int? messageId, CancellationToken ct)
+    {
+        State(chat.UserId).AwaitingCode = true;
+
+        var text = Fmt.JoinLines(
+            "🔒 <b>Нужна привязка Telegram</b>",
+            "",
+            "Без неё сервер не пускает в игру: в лобби ты будешь видеть только",
+            "себя, а команды и комнаты работать не будут.",
+            "",
+            "1. Запусти игру и зайди в лобби.",
+            "2. Возьми там код: 6 цифр — обычный, 9 цифр — если сервер просит",
+            "   привязку Telegram (такой код живёт час).",
+            "3. Пришли код сюда одним сообщением.",
+            "",
+            "Привязка одна на человека: второй аккаунт на этот Telegram не заведёшь.",
+            $"Сервер: {Fmt.E(_config.Label)}");
+
+        await EditOrSendAsync(chat, messageId, text, NeedBindKeyboard(), ct);
+    }
+
+    private static InlineKeyboardMarkup NeedBindKeyboard() => new(new[]
+    {
+        new[] { Btn("🔑 Ввести код", "authcode") },
+    });
+
     private async Task ShowAuthPromptAsync(
         ChatTarget chat, int? messageId, CancellationToken ct, string? prefix = null)
     {
@@ -509,7 +576,8 @@ public sealed partial class TelegramBot
             "👋 Привет! Это бот <b>влалChillow</b>.\n\n" +
             "Чтобы войти:\n" +
             "1. Запусти игру и зайди в лобби.\n" +
-            "2. Возьми там код из 6 цифр.\n" +
+            "2. Возьми там код: 6 цифр, а если сервер просит привязку Telegram —\n" +
+            "   девять цифр (такой код живёт час и не меняется).\n" +
             "3. Пришли код сюда.\n\n" +
             $"Сервер: {Fmt.E(_config.Label)}\n" +
             $"Адрес: <code>{Fmt.E(_config.GameAddress)}</code>\n\n" +
@@ -1088,7 +1156,7 @@ public sealed partial class TelegramBot
         if (binding is not null && !string.IsNullOrWhiteSpace(binding.SessionToken))
             return binding;
 
-        await ShowAuthPromptAsync(chat, messageId, ct);
+        await ShowNeedBindAsync(chat, messageId, ct);
         return null;
     }
 
@@ -1103,7 +1171,7 @@ public sealed partial class TelegramBot
                 _store.Delete(chat.UserId);
             await ShowAuthPromptAsync(
                 chat, messageId, ct,
-                "🔒 Сессия истекла. Зайди в лобби и пришли новый код из 6 цифр.");
+                "🔒 Сессия истекла. Зайди в лобби и пришли новый код (6 или 9 цифр).");
             return;
         }
 
@@ -1117,12 +1185,20 @@ public sealed partial class TelegramBot
                 "Тебя нет в лобби. Зайди в игру и попробуй снова.",
             "banned" =>
                 "Аккаунт забанен. Это действие недоступно.",
+            "need_tg" =>
+                "🔒 Для этого нужна привязка Telegram — без неё сервер не пускает в игру.",
             "rate_limited" or "daily_limit" or "cooldown" =>
                 ex.RetryAfterSec > 0
                     ? $"{Fmt.E(ex.Message)}\nПовтори через {ex.RetryAfterSec} с."
                     : Fmt.E(ex.Message),
             _ => Fmt.E(ex.Message),
         };
+
+        if (ex.Code == "need_tg")
+        {
+            await ShowNeedBindAsync(chat, messageId, ct);
+            return;
+        }
 
         var keyboard = retryData is null ? MenuKeyboard() : RetryKeyboard(retryData);
         await EditOrSendAsync(chat, messageId, text, keyboard, ct);
@@ -1198,9 +1274,77 @@ public sealed partial class TelegramBot
     /// а в группе — разные: сообщение уходит в группу, но привязка, визарды и
     /// лимиты принадлежат конкретному человеку, а не всей группе.
     /// </summary>
-    private readonly record struct ChatTarget(long ChatId, long UserId)
+    private readonly record struct ChatTarget(long ChatId, long UserId, string? Name = null)
     {
         public bool IsGroup => ChatId < 0;
+    }
+
+    /// <summary>Как человека зовут в Telegram — для привязки на сервере.</summary>
+    private static string? DisplayNameOf(User from)
+    {
+        if (!string.IsNullOrWhiteSpace(from.Username))
+            return "@" + from.Username;
+
+        var name = ((from.FirstName ?? "") + " " + (from.LastName ?? "")).Trim();
+        return name.Length > 0 ? name : null;
+    }
+
+    /// <summary>
+    /// Отдать серверу свои привязки и имя бота: у кого привязка уже есть, тому код
+    /// из лобби заново вводить не надо, а сайту нужно имя для ссылки t.me/…?start=код.
+    /// </summary>
+    /// <returns><c>true</c> — сервер принял привязки.</returns>
+    private async Task<bool> SyncTgLinksAsync(CancellationToken ct)
+    {
+        try
+        {
+            var links = _store.All()
+                .Select(b => (b.TelegramId, b.PlayerId, b.Nick))
+                .ToList();
+            var result = await _panel.SyncTgAsync(_botUsername, links, ct);
+            Log($"привязки на сервер: было {links.Count}, новых {result.Added}, " +
+                $"всего {result.Total}");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            // Сервер мог ещё не подняться — это не повод не запускать бота.
+            Log($"не смог залить привязки: {ex.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Догнать сервер, если первая заливка не прошла: пауза растёт до десяти минут.
+    /// </summary>
+    /// <remarks>
+    /// Без этого порядок выкладки «сначала бот, потом сервер» оставлял бота для сайта
+    /// безымянным до ручного рестарта: сайт не знает <c>@username</c> и не может дать
+    /// ссылку <c>t.me/…?start=код</c>.
+    /// </remarks>
+    private async Task RetrySyncTgLinksAsync(CancellationToken ct)
+    {
+        var delay = TimeSpan.FromSeconds(30);
+        while (!ct.IsCancellationRequested)
+        {
+            try
+            {
+                await Task.Delay(delay, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            if (await SyncTgLinksAsync(ct))
+            {
+                Log("привязки залиты повтором — сервер обновился");
+                return;
+            }
+
+            if (delay < TimeSpan.FromMinutes(10))
+                delay += TimeSpan.FromSeconds(30);
+        }
     }
 
     private static void Log(string message) =>

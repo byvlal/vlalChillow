@@ -53,6 +53,19 @@ public sealed class SiteLoginCodes
     /// <summary>Сколько живёт код, если конфиг ничего не сказал.</summary>
     public static readonly TimeSpan DefaultTtl = TimeSpan.FromMinutes(30);
 
+    /// <summary>Сколько живёт код теневого лобби: час.</summary>
+    /// <remarks>
+    /// Человек без привязки ходит кругами «игра → сайт → бот → игра», и код не
+    /// должен протухать, пока он это делает.
+    /// </remarks>
+    public static readonly TimeSpan ShadowTtl = TimeSpan.FromHours(1);
+
+    /// <summary>Код теневого лобби — девять цифр: нижняя граница.</summary>
+    public const int ShadowMinCode = 100_000_000;
+
+    /// <summary>Верхняя граница девятизначного кода (не включительно).</summary>
+    public const int ShadowMaxCodeExclusive = 1_000_000_000;
+
     private readonly object _gate = new();
     private readonly Dictionary<int, SiteLoginCode> _byPlayer = new();
     private readonly Dictionary<string, int> _byCode = new(StringComparer.Ordinal);
@@ -92,13 +105,50 @@ public sealed class SiteLoginCodes
             }
 
             var ttl = Ttl > TimeSpan.Zero ? Ttl : DefaultTtl;
-            var code = NewUniqueCode();
+            var code = NewUniqueCode(MinCode, MaxCodeExclusive);
             var entry = new SiteLoginCode(playerId, nick, code, nowUtc, nowUtc + ttl);
             _byPlayer[playerId] = entry;
             _byCode[code] = playerId;
             return code;
         }
     }
+
+    /// <summary>
+    /// Код теневого лобби: девять цифр, час жизни и <b>тот же самый</b> при перезаходе.
+    /// </summary>
+    /// <remarks>
+    /// Обычный <see cref="Issue"/> на каждом входе убивает прошлый код. Здесь наоборот:
+    /// пока живой код игрока не протух, возвращаем его же — человек уже записал эти
+    /// цифры на бумажку или отправил себе в Telegram.
+    /// </remarks>
+    /// <returns>Код или <c>null</c>, если ID не годится.</returns>
+    public string? IssueShadow(int playerId, string nick, DateTime nowUtc)
+    {
+        if (playerId <= 0)
+            return null;
+
+        lock (_gate)
+        {
+            if (_byPlayer.TryGetValue(playerId, out var alive)
+                && alive.ExpiresUtc > nowUtc
+                && IsShadow(alive.Code))
+                return alive.Code;
+
+            if (_byPlayer.Remove(playerId, out var previous))
+                _byCode.Remove(previous.Code);
+
+            var code = NewUniqueCode(ShadowMinCode, ShadowMaxCodeExclusive);
+            var entry = new SiteLoginCode(
+                playerId, nick, code, nowUtc, nowUtc + ShadowTtl);
+            _byPlayer[playerId] = entry;
+            _byCode[code] = playerId;
+            return code;
+        }
+    }
+
+    /// <summary>Код теневого лобби? (девять цифр вместо шести)</summary>
+    public static bool IsShadow(string? code) =>
+        code is { Length: 9 } && Normalize(code) is not null;
 
     /// <summary>
     /// Активный код игрока, если он есть и не протух.
@@ -215,7 +265,8 @@ public sealed class SiteLoginCodes
             return null;
 
         var text = code.Trim();
-        if (text.Length != 6)
+        // Шесть цифр — обычный код из лобби, девять — код теневого лобби.
+        if (text.Length is not (6 or 9))
             return null;
 
         foreach (var c in text)
@@ -231,13 +282,13 @@ public sealed class SiteLoginCodes
     /// Свежий код, которого нет среди активных. Криптографический генератор: код — это
     /// вход на сайт, угадывать его не должны.
     /// </summary>
-    private string NewUniqueCode()
+    private string NewUniqueCode(int min, int maxExclusive)
     {
         // Активных кодов столько же, сколько людей онлайн, — место в 900 000 вариантов
         // всегда есть. На всякий случай не крутимся бесконечно.
         for (var attempt = 0; attempt < 100; attempt++)
         {
-            var value = RandomNumberGenerator.GetInt32(MinCode, MaxCodeExclusive);
+            var value = RandomNumberGenerator.GetInt32(min, maxExclusive);
             var text = value.ToString();
             if (!_byCode.ContainsKey(text))
                 return text;

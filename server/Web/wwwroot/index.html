@@ -759,7 +759,7 @@ body.is-home{background:var(--so-bg)}
 }
 :root{
   /* дефолт до первого выбора и без JS — тема 1.1.0; дальше фон ставит JS */
-  --so-pagebg:url("https://static.wikia.nocookie.net/standoff-2/images/0/01/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_1.1.0.png/revision/latest/scale-to-width-down/1280?cb=20261031090539&path-prefix=ru");
+  --so-pagebg:url("api/art?u=https%3A%2F%2Fstatic.wikia.nocookie.net%2Fstandoff-2%2Fimages%2F0%2F01%2F%25D0%2597%25D0%25B0%25D0%25B4%25D0%25BD%25D0%25B8%25D0%25B9_%25D1%2584%25D0%25BE%25D0%25BD_%25D0%25B3%25D0%25BB%25D0%25B0%25D0%25B2%25D0%25BD%25D0%25BE%25D0%25B3%25D0%25BE_%25D0%25BC%25D0%25B5%25D0%25BD%25D1%258E_1.1.0.png%2Frevision%2Flatest%2Fscale-to-width-down%2F1280%3Fcb%3D20261031090539%26path-prefix%3Dru");
   --so-pagebg-top:.18;
   --so-pagebg-mid:.34;
 }
@@ -1926,19 +1926,17 @@ body.so-side-open .so-side{transform:none}
   cursor:pointer;transition:border-color .15s,background .15s;
 }
 .so-acc__gear::before{
-  content:"";position:absolute;inset:5px;
-  background-image:url("https://static.wikia.nocookie.net/standoff-2/images/c/c6/%D0%98%D0%BA%D0%BE%D0%BD%D0%BA%D0%B0_%D0%BD%D0%B0%D1%81%D1%82%D1%80%D0%BE%D0%B5%D0%BA.png/revision/latest?cb=20250721110028&path-prefix=ru");
-  background-repeat:no-repeat;background-size:223% auto;background-position:100% 0;
-  mix-blend-mode:screen;opacity:.9;
+  content:"";position:absolute;inset:5px;background:currentColor;opacity:.9;
+  -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'><path d='m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm112-260q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Z'/></svg>") center/contain no-repeat;
+  mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'><path d='m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm112-260q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Z'/></svg>") center/contain no-repeat;
 }
 .so-acc__gear:hover{border-color:var(--so-acc);background:rgba(12,26,38,.8)}
 .so-acc__gear:hover::before{opacity:1}
 .so-acc__gear:focus-visible{outline:2px solid var(--so-acc);outline-offset:2px}
 .so-gearico{
-  flex:0 0 auto;display:inline-block;width:20px;height:20px;
-  background-image:url("https://static.wikia.nocookie.net/standoff-2/images/c/c6/%D0%98%D0%BA%D0%BE%D0%BD%D0%BA%D0%B0_%D0%BD%D0%B0%D1%81%D1%82%D1%80%D0%BE%D0%B5%D0%BA.png/revision/latest?cb=20250721110028&path-prefix=ru");
-  background-repeat:no-repeat;background-size:223% auto;background-position:100% 0;
-  mix-blend-mode:screen;opacity:.85;
+  flex:0 0 auto;display:inline-block;width:20px;height:20px;background:currentColor;opacity:.9;
+  -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'><path d='m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm112-260q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Z'/></svg>") center/contain no-repeat;
+  mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'><path d='m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm112-260q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Z'/></svg>") center/contain no-repeat;
 }
 
 /* журнал */
@@ -2791,7 +2789,7 @@ img.so-pubav{object-fit:cover;}
 .so-empty--art::before{
   content:"";position:absolute;left:50%;bottom:-14%;
   width:min(460px,86%);height:70%;transform:translateX(-50%);
-  background:url("https://static.wikia.nocookie.net/standoff-2/images/b/b2/%D0%9B%D0%BE%D0%B3%D0%BE%D1%82%D0%B8%D0%BF_Standoff_2.png/revision/latest/scale-to-width-down/640?cb=20250107231110&path-prefix=ru") center/contain no-repeat;
+  background:url("api/art?u=https%3A%2F%2Fstatic.wikia.nocookie.net%2Fstandoff-2%2Fimages%2Fb%2Fb2%2F%25D0%259B%25D0%25BE%25D0%25B3%25D0%25BE%25D1%2582%25D0%25B8%25D0%25BF_Standoff_2.png%2Frevision%2Flatest%2Fscale-to-width-down%2F640%3Fcb%3D20250107231110%26path-prefix%3Dru") center/contain no-repeat;
   opacity:.055;pointer-events:none;
 }
 .so-empty--art>*{position:relative;z-index:1}
@@ -2950,6 +2948,42 @@ img.so-pubav{object-fit:cover;}
   .so-view.is-enter > .so-hero{animation:none}
   .so-lb__row,.so-lb__tab,.so-ol{transition:none}
 }
+
+/* ── окно «не загрузилось с внешнего сайта» ── */
+.so-mediapro{position:fixed;inset:0;z-index:90;display:flex;align-items:center;
+  justify-content:center;padding:18px;background:rgba(3,8,14,.74);backdrop-filter:blur(3px)}
+.so-mediapro[hidden]{display:none}
+.so-mediapro__card{width:100%;max-width:470px;background:#0d1a24;border:1px solid var(--so-line);
+  border-radius:14px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.so-mediapro__t{font-weight:800;letter-spacing:.06em;font-size:13px;color:#e6b98a}
+.so-mediapro__d{margin:10px 0 0;font-size:14px;line-height:1.45;color:var(--so-text)}
+.so-mediapro__l{margin:12px 0 0;padding-left:18px;font-size:13px;line-height:1.5;color:#9fb4c4}
+.so-mediapro__l b{color:var(--so-text)}
+.so-mediapro__b{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+
+/* ── окно «нужна привязка Telegram»: одна кнопка, без крестика ── */
+.so-needtg{position:fixed;inset:0;z-index:95;display:flex;align-items:center;
+  justify-content:center;padding:18px;background:rgba(3,8,14,.82);backdrop-filter:blur(4px)}
+.so-needtg[hidden]{display:none}
+.so-needtg__card{width:100%;max-width:440px;background:#0d1a24;border:1px solid var(--so-line);
+  border-radius:14px;padding:22px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+.so-needtg__t{font-weight:800;letter-spacing:.06em;font-size:13px;color:#e6b98a}
+.so-needtg__d{margin:10px 0 0;font-size:14px;line-height:1.5;color:var(--so-text)}
+.so-needtg__d b{color:#ffd6a3;letter-spacing:.08em}
+.so-needtg__hint{margin:14px 0 0;font-size:12px;letter-spacing:.04em;color:#7f93a2}
+.so-needtg__b{margin-top:16px}
+.so-needtg .so-btn{width:100%;justify-content:center}
+
+/* ── настройки: пары «ключ — значение» ── */
+.so-set-kv{display:grid;gap:9px;margin-top:14px}
+.so-set-kv__r{display:flex;justify-content:space-between;align-items:baseline;gap:16px;
+  font-size:13px;line-height:1.4;padding-bottom:9px;
+  border-bottom:1px solid rgba(120,150,175,.14)}
+.so-set-kv__r:last-child{border-bottom:0;padding-bottom:0}
+.so-set-kv__k{color:var(--so-muted);flex:0 0 auto}
+.so-set-kv__v{color:var(--so-text);text-align:right;word-break:break-word;min-width:0}
+.so-set-kv__v--ok{color:#6fd08c}
+.so-set-kv__v--bad{color:#e08a7a}
 </style>
 </head>
 <body>
@@ -3933,7 +3967,15 @@ img.so-pubav{object-fit:cover;}
         <button class="so-consnav__b" type="button" role="tab"
                 data-set-pane-btn="account" aria-selected="false">Аккаунт</button>
         <button class="so-consnav__b" type="button" role="tab"
+                data-set-pane-btn="security" aria-selected="false">Безопасность</button>
+        <button class="so-consnav__b" type="button" role="tab"
                 data-set-pane-btn="appearance" aria-selected="true">Оформление</button>
+        <button class="so-consnav__b" type="button" role="tab"
+                data-set-pane-btn="notifications" aria-selected="false">Уведомления</button>
+        <button class="so-consnav__b" type="button" role="tab"
+                data-set-pane-btn="data" aria-selected="false">Данные</button>
+        <button class="so-consnav__b" type="button" role="tab"
+                data-set-pane-btn="diagnostics" aria-selected="false">Диагностика</button>
       </nav>
 
       <div class="so-consmain">
@@ -3943,7 +3985,8 @@ img.so-pubav{object-fit:cover;}
           <div class="so-conshead">
             <div>
               <div class="so-card__t">АККАУНТ</div>
-              <p class="so-card__d">Профиль и вход. Раздел пока в разработке.</p>
+              <p class="so-card__d">Профиль, ID и привязка Telegram. Без привязки сервер
+                 пускает только в теневой лобби — комнаты и команды не работают.</p>
             </div>
           </div>
 
@@ -3956,10 +3999,16 @@ img.so-pubav{object-fit:cover;}
                 <div class="so-acc__i" id="set-id">ID —</div>
               </div>
             </div>
-            <p class="so-card__d" style="margin-top:14px">Смена ника, пароль и привязки
-               появятся позже. Пока всё это — на странице профиля.</p>
             <p style="margin-top:16px">
               <a class="so-btn so-btn--sm so-btn--ghost" href="#/profile">ОТКРЫТЬ ПРОФИЛЬ</a>
+            </p>
+          </div>
+
+          <div class="so-card" id="set-tg-card" style="margin-top:14px">
+            <div class="so-card__t">TELEGRAM</div>
+            <p class="so-card__d" style="margin-top:10px" id="set-tg-state">Проверяю…</p>
+            <p style="margin-top:16px">
+              <a class="so-btn so-btn--sm" id="set-tg-btn" href="#" hidden>ПРИВЯЗАТЬ В БОТЕ</a>
             </p>
           </div>
 
@@ -3997,6 +4046,90 @@ img.so-pubav{object-fit:cover;}
              Файлы грузятся с вики и кэшируются браузером.</p>
 
           <div class="so-set-grid" id="set-themes" aria-label="Темы оформления"></div>
+        </section>
+
+        <!-- ── БЕЗОПАСНОСТЬ ── -->
+        <section class="so-consview" data-set-pane="security" hidden>
+          <div class="so-conshead">
+            <div>
+              <div class="so-card__t">БЕЗОПАСНОСТЬ</div>
+              <p class="so-card__d">Как устроен вход и что привязано к аккаунту.</p>
+            </div>
+          </div>
+
+          <div class="so-card">
+            <div class="so-card__t">ВХОД ПО КОДУ</div>
+            <p class="so-card__d" style="margin-top:10px">Пароля нет. Вход открывает код из
+               чата лобби: его видит только тот, кто запустил игру со своего ника. Код
+               одноразовый и живёт полчаса.</p>
+            <div class="so-set-kv" id="set-sec-kv"></div>
+          </div>
+
+          <div class="so-card" style="margin-top:14px">
+            <div class="so-card__t">ПРИВЯЗКА TELEGRAM</div>
+            <p class="so-card__d" style="margin-top:10px" id="set-sec-tg">—</p>
+            <p style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+              <a class="so-btn so-btn--sm" id="set-sec-tg-btn" href="#" hidden>ПРИВЯЗАТЬ В БОТЕ</a>
+              <button class="so-btn so-btn--sm so-btn--no" type="button"
+                      id="set-sec-logout" hidden>ВЫЙТИ</button>
+            </p>
+          </div>
+        </section>
+
+        <!-- ── УВЕДОМЛЕНИЯ ── -->
+        <section class="so-consview" data-set-pane="notifications" hidden>
+          <div class="so-conshead">
+            <div>
+              <div class="so-card__t">УВЕДОМЛЕНИЯ</div>
+              <p class="so-card__d">Когда твоя комната собралась и катка началась —
+                 сообщим в браузере, даже если вкладка свёрнута.</p>
+            </div>
+            <label class="so-switch" for="set-notify">
+              <input type="checkbox" id="set-notify">
+              <span class="so-switch__track" aria-hidden="true"><i></i></span>
+              <span class="so-switch__t">Уведомления<small>в браузере</small></span>
+            </label>
+          </div>
+          <p class="so-set-src" id="set-notify-state">Проверяю разрешение…</p>
+        </section>
+
+        <!-- ── ДАННЫЕ ── -->
+        <section class="so-consview" data-set-pane="data" hidden>
+          <div class="so-conshead">
+            <div>
+              <div class="so-card__t">ДАННЫЕ</div>
+              <p class="so-card__d">Что этот браузер помнит о тебе. Всё хранится на телефоне:
+                 на сервер уходит только вход и игровые запросы.</p>
+            </div>
+          </div>
+          <div class="so-card">
+            <div class="so-set-kv" id="set-data-kv"></div>
+            <p style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+              <button class="so-btn so-btn--sm so-btn--ghost" type="button"
+                      id="set-data-export">СКАЧАТЬ НАСТРОЙКИ</button>
+              <button class="so-btn so-btn--sm so-btn--no" type="button"
+                      id="set-data-reset">СБРОСИТЬ</button>
+            </p>
+          </div>
+        </section>
+
+        <!-- ── ДИАГНОСТИКА ── -->
+        <section class="so-consview" data-set-pane="diagnostics" hidden>
+          <div class="so-conshead">
+            <div>
+              <div class="so-card__t">ДИАГНОСТИКА</div>
+              <p class="so-card__d">Если что-то не грузится — проверь связь с сервером и
+                 посмотри, что видит браузер.</p>
+            </div>
+          </div>
+          <div class="so-card">
+            <div class="so-set-kv" id="set-diag-kv"></div>
+            <p style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+              <button class="so-btn so-btn--sm" type="button" id="set-diag-ping">ПРОВЕРИТЬ СВЯЗЬ</button>
+              <button class="so-btn so-btn--sm so-btn--ghost" type="button"
+                      id="set-diag-copy">СКОПИРОВАТЬ ОТЧЁТ</button>
+            </p>
+          </div>
         </section>
 
       </div>
@@ -4837,23 +4970,23 @@ img.so-pubav{object-fit:cover;}
      Живёт вне экранов, поэтому не пересоздаётся при переходах. -->
 <nav class="so-tabbar" id="tabbar" aria-label="Разделы">
   <a class="so-tab" href="#/" data-tab="home">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 3 11h2.6v9.8h5.1v-5.6h2.6v5.6h5.1V11H21z"/></svg>
+    <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M160-120v-480l320-240 320 240v480H560v-280H400v280H160Z"/></svg>
     <span>Главная</span>
   </a>
   <a class="so-tab" href="#/docs" data-tab="docs">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h11v2H4z"/></svg>
+    <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M520-278q44-21 88.5-31.5T700-320q36 0 70.5 6t69.5 18v-396q-33-14-68.5-21t-71.5-7q-47 0-93 12t-87 36v394Zm-40 118q-48-38-104-59t-116-21q-53 0-111 20T40-158v-580q44-30 103.5-46T260-800q58 0 113.5 15T480-740q51-30 106.5-45T700-800q57 0 116.5 16T920-738v580q-50-42-108.5-62T700-240q-60 0-116 21t-104 59Zm80-404v-68q33-14 67.5-21t72.5-7q26 0 51 4t49 10v64q-24-9-48.5-13.5T700-600q-38 0-73 9.5T560-564Zm0 220v-68q33-14 67.5-21t72.5-7q26 0 51 4t49 10v64q-24-9-48.5-13.5T700-380q-38 0-73 9t-67 27Zm0-110v-68q33-14 67.5-21t72.5-7q26 0 51 4t49 10v64q-24-9-48.5-13.5T700-490q-38 0-73 9.5T560-454Z"/></svg>
     <span>Гайд</span>
   </a>
   <a class="so-tab so-tab--play" href="#/play" data-tab="play">
-    <span class="so-tab__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>
+    <span class="so-tab__ico"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="m65-200 78-560h674l78 560H736L616-320H344L224-200H65Zm643.5-251.5Q720-463 720-480t-11.5-28.5Q697-520 680-520t-28.5 11.5Q640-497 640-480t11.5 28.5Q663-440 680-440t28.5-11.5ZM600-560q17 0 28.5-11.5T640-600q0-17-11.5-28.5T600-640q-17 0-28.5 11.5T560-600q0 17 11.5 28.5T600-560ZM310-440h60v-70h70v-60h-70v-70h-60v70h-70v60h70v70Z"/></svg></span>
     <span>Комнаты</span>
   </a>
   <a class="so-tab" href="#/top" data-tab="top">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4v-8H4zm6 0h4V6h-4zm6 0h4v-5h-4z"/></svg>
+    <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M80-120v-480h220v480H80Zm290 0v-720h220v720H370Zm290 0v-400h220v400H660Z"/></svg>
     <span>Топ</span>
   </a>
   <button class="so-tab" type="button" data-side-open data-tab="more">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>
+    <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M183.5-183.5Q160-207 160-240t23.5-56.5Q207-320 240-320t56.5 23.5Q320-273 320-240t-23.5 56.5Q273-160 240-160t-56.5-23.5Zm240 0Q400-207 400-240t23.5-56.5Q447-320 480-320t56.5 23.5Q560-273 560-240t-23.5 56.5Q513-160 480-160t-56.5-23.5Zm240 0Q640-207 640-240t23.5-56.5Q687-320 720-320t56.5 23.5Q800-273 800-240t-23.5 56.5Q753-160 720-160t-56.5-23.5Zm-480-240Q160-447 160-480t23.5-56.5Q207-560 240-560t56.5 23.5Q320-513 320-480t-23.5 56.5Q273-400 240-400t-56.5-23.5Zm240 0Q400-447 400-480t23.5-56.5Q447-560 480-560t56.5 23.5Q560-513 560-480t-23.5 56.5Q513-400 480-400t-56.5-23.5Zm240 0Q640-447 640-480t23.5-56.5Q687-560 720-560t56.5 23.5Q800-513 800-480t-23.5 56.5Q753-400 720-400t-56.5-23.5Zm-480-240Q160-687 160-720t23.5-56.5Q207-800 240-800t56.5 23.5Q320-753 320-720t-23.5 56.5Q273-640 240-640t-56.5-23.5Zm240 0Q400-687 400-720t23.5-56.5Q447-800 480-800t56.5 23.5Q560-753 560-720t-23.5 56.5Q513-640 480-640t-56.5-23.5Zm240 0Q640-687 640-720t23.5-56.5Q687-800 720-800t56.5 23.5Q800-753 800-720t-23.5 56.5Q753-640 720-640t-56.5-23.5Z"/></svg>
     <span>Ещё</span>
   </button>
 </nav>
@@ -4898,39 +5031,39 @@ img.so-pubav{object-fit:cover;}
     <div class="so-side__label">Разделы</div>
     <div class="so-tiles">
       <a class="so-tile" href="#/" data-side-nav data-route="home">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 3 11h2.6v9.8h5.1v-5.6h2.6v5.6h5.1V11H21z"/></svg>
+        <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M160-120v-480l320-240 320 240v480H560v-280H400v280H160Z"/></svg>
         <span>Главная</span>
       </a>
       <a class="so-tile" href="#/docs" data-side-nav data-route="docs">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h11v2H4z"/></svg>
+        <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M520-278q44-21 88.5-31.5T700-320q36 0 70.5 6t69.5 18v-396q-33-14-68.5-21t-71.5-7q-47 0-93 12t-87 36v394Zm-40 118q-48-38-104-59t-116-21q-53 0-111 20T40-158v-580q44-30 103.5-46T260-800q58 0 113.5 15T480-740q51-30 106.5-45T700-800q57 0 116.5 16T920-738v580q-50-42-108.5-62T700-240q-60 0-116 21t-104 59Zm80-404v-68q33-14 67.5-21t72.5-7q26 0 51 4t49 10v64q-24-9-48.5-13.5T700-600q-38 0-73 9.5T560-564Zm0 220v-68q33-14 67.5-21t72.5-7q26 0 51 4t49 10v64q-24-9-48.5-13.5T700-380q-38 0-73 9t-67 27Zm0-110v-68q33-14 67.5-21t72.5-7q26 0 51 4t49 10v64q-24-9-48.5-13.5T700-490q-38 0-73 9.5T560-454Z"/></svg>
         <span>Инструкция</span>
       </a>
       <a class="so-tile" href="#/play" data-side-nav data-route="play">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="m65-200 78-560h674l78 560H736L616-320H344L224-200H65Zm643.5-251.5Q720-463 720-480t-11.5-28.5Q697-520 680-520t-28.5 11.5Q640-497 640-480t11.5 28.5Q663-440 680-440t28.5-11.5ZM600-560q17 0 28.5-11.5T640-600q0-17-11.5-28.5T600-640q-17 0-28.5 11.5T560-600q0 17 11.5 28.5T600-560ZM310-440h60v-70h70v-60h-70v-70h-60v70h-70v60h70v70Z"/></svg>
         <span>Комнаты</span>
       </a>
       <a class="so-tile" href="#/top" data-side-nav data-route="top">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4v-8H4zm6 0h4V6h-4zm6 0h4v-5h-4z"/></svg>
+        <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M80-120v-480h220v480H80Zm290 0v-720h220v720H370Zm290 0v-400h220v400H660Z"/></svg>
         <span>Топ</span>
       </a>
       <a class="so-tile" href="#/profile" id="side-profile" data-side-nav data-route="profile">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z"/></svg>
+        <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M367-527q-47-47-47-113t47-113q47-47 113-47t113 47q47 47 47 113t-47 113q-47 47-113 47t-113-47ZM160-160v-112q0-34 17.5-62.5T224-378q62-31 126-46.5T480-440q66 0 130 15.5T736-378q29 15 46.5 43.5T800-272v112H160Z"/></svg>
         <span>Профиль</span>
       </a>
       <a class="so-tile" href="#/settings" data-side-nav data-route="settings">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 4-2.1-.6a7 7 0 0 0-.7-1.7l1.1-1.9-1.4-1.4-1.9 1.1a7 7 0 0 0-1.7-.7L14 4h-4l-.6 2.1a7 7 0 0 0-1.7.7L5.8 5.7 4.4 7.1l1.1 1.9a7 7 0 0 0-.7 1.7L3 11v2l2.1.6a7 7 0 0 0 .7 1.7l-1.1 1.9 1.4 1.4 1.9-1.1a7 7 0 0 0 1.7.7L10 20h4l.6-2.1a7 7 0 0 0 1.7-.7l1.9 1.1 1.4-1.4-1.1-1.9a7 7 0 0 0 .7-1.7L21 13z"/></svg>
+        <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm112-260q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Z"/></svg>
         <span>Настройки</span>
       </a>
       <a class="so-tile" href="#/reports" data-side-nav data-route="reports">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22zM11 9h2v6h-2zm0 8h2v2h-2z"/></svg>
+        <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="m40-120 440-760 440 760H40Zm468.5-131.5Q520-263 520-280t-11.5-28.5Q497-320 480-320t-28.5 11.5Q440-297 440-280t11.5 28.5Q463-240 480-240t28.5-11.5ZM440-360h80v-200h-80v200Z"/></svg>
         <span>Репорты</span>
       </a>
       <a class="so-tile" href="#/administration" data-side-nav data-route="administration">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+        <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M40-160v-112q0-34 17.5-62.5T104-378q62-31 126-46.5T360-440q66 0 130 15.5T616-378q29 15 46.5 43.5T680-272v112H40Zm720 0v-120q0-44-24.5-84.5T666-434q51 6 96 20.5t84 35.5q36 20 55 44.5t19 53.5v120H760ZM247-527q-47-47-47-113t47-113q47-47 113-47t113 47q47 47 47 113t-47 113q-47 47-113 47t-113-47Zm466 0q-47 47-113 47-11 0-28-2.5t-28-5.5q27-32 41.5-71t14.5-81q0-42-14.5-81T544-792q14-5 28-6.5t28-1.5q66 0 113 47t47 113q0 66-47 113Z"/></svg>
         <span>Администрация</span>
       </a>
       <button class="so-tile" id="side-admin" type="button" data-route="admin" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5z"/></svg>
+        <svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-80q-139-35-229.5-159.5T160-516v-244l320-120 320 120v244q0 152-90.5 276.5T480-80Z"/></svg>
         <span>Админ панель</span>
       </button>
     </div>
@@ -4938,7 +5071,7 @@ img.so-pubav{object-fit:cover;}
   </div>
   <div class="so-side__foot">
     <button class="so-navbtn so-navbtn--out" id="side-logout" hidden>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+      <svg width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M120-120v-720h360v80H200v560h280v80H120Zm520-160-55-58 102-102H360v-80h327L585-622l55-58 200 200-200 200Z"/></svg>
       <span>Выйти</span>
     </button>
     <p class="so-note" style="margin:12px 0 0">ВЛАЛCHILLOW — свой сервер, свои катки.</p>
@@ -5453,9 +5586,20 @@ function menuThemeById(v){
 
 /* Превью и фон — уменьшенные копии с вики: полный фон весит мегабайты,
    а карточке хватает 320 px. */
+/* Каждая картинка и тема живут на Fandom — под VPN он закрыт. Панель отдаёт
+   их из своего кэша: /api/art?u=<ссылка>. Остальные адреса (аватары, media/)
+   не трогаем. */
+var ART_PREFIX = 'https://static.wikia.nocookie.net/';
+
+function artUrl(u){
+  if (!u) return u;
+  u = String(u);
+  return u.indexOf(ART_PREFIX) === 0 ? 'api/art?u=' + encodeURIComponent(u) : u;
+}
+
 function themeThumb(url, width){
   if (!url || url.indexOf('/scale-to-width-down/') >= 0) return url;
-  return url.replace('/revision/latest', '/revision/latest/scale-to-width-down/' + width);
+  return artUrl(url.replace('/revision/latest', '/revision/latest/scale-to-width-down/' + width));
 }
 
 function currentMenuTrack(){
@@ -5536,6 +5680,7 @@ function musicFlush(tail){
    поэтому «загрузка 43%» честная, а не бегущая полоска. И сторож: поток,
    который замолчал, отменяется, а не висит на «99%» до перезагрузки. */
 function musicLoad(url){
+  url = artUrl(url);
   /* Старый браузер без fetch: пусть тянет медиаэлемент, как раньше. */
   if (typeof fetch !== 'function')
     return Promise.reject(new Error('fetch недоступен'));
@@ -5686,6 +5831,46 @@ function reportMediaError(where, url, detail){
   } catch (e) { /* ignore */ }
 }
 
+
+/* ── не загрузилось: три попытки, потом говорим правду ──
+   Раньше картинка просто исчезала, и человек не знал, что случилось.
+   Теперь: две повторные попытки, затем окно с причиной и что делать. */
+var ART_TRIES = 3;
+
+function artFail(img){
+  var tries = parseInt(img.getAttribute('data-art-try') || '0', 10) + 1;
+  if (tries < ART_TRIES){
+    img.setAttribute('data-art-try', String(tries));
+    var src = img.getAttribute('src') || '';
+    var bust = (src.indexOf('?') >= 0 ? '&' : '?') + 'r=' + tries;
+    setTimeout(function(){ img.src = src + bust; }, 350 * tries);
+    return;
+  }
+  img.remove();
+  showMediaProblem('картинки');
+}
+
+function showMediaProblem(what){
+  var box = document.getElementById('media-problem');
+  if (!box) return;
+  var text = document.getElementById('media-problem-d');
+  if (text) text.textContent = 'Не удалось загрузить ' + (what || 'файлы') +
+    ' с внешнего сайта: три попытки подряд не сработали.';
+  box.hidden = false;
+}
+
+function hideMediaProblem(){
+  var box = document.getElementById('media-problem');
+  if (box) box.hidden = true;
+}
+
+(function wireMediaProblem(){
+  var retry = document.getElementById('media-problem-retry');
+  var ok = document.getElementById('media-problem-ok');
+  if (retry) retry.addEventListener('click', function(){ location.reload(); });
+  if (ok) ok.addEventListener('click', hideMediaProblem);
+})();
+
 function resumeMenuAudio(){
   var audio = ensureMenuAudio();
   /* Браузер без mp3: честно говорим, а не молчим с вечной «загрузкой». */
@@ -5777,6 +5962,7 @@ function startMenuLoad(url){
     musicStep('fail ' + ((err && err.name) || '?') + (why ? '/' + why : ''));
     reportMediaError('fetch', url, ((err && err.name) || '?') + ': ' +
       ((err && err.message) || String(err)));
+    showMediaProblem('музыку');
     /* Обрыв, тишина или битая запись в кэше: следующий раз качаем мимо кэша. */
     if (err && (err.name === 'MusicNet' || err.name === 'MusicShort' ||
                 err.name === 'MusicTimeout'))
@@ -5800,7 +5986,7 @@ function menuPlayStream(url, why){
   menuTrackBlob = '';
   menuTrackUrl = url;
   menuTrackMode = 'stream';
-  audio.src = url;
+  audio.src = artUrl(url);
   if (prev){
     try { URL.revokeObjectURL(prev); } catch (e) { /* уже отозван */ }
   }
@@ -5930,7 +6116,7 @@ function renderThemeCards(){
         escHtml(t.v) + '" aria-pressed="false">' +
         '<span class="so-thm__art">' +
           '<img src="' + escHtml(themeThumb(t.bg, 320)) + '" alt="" loading="lazy"' +
-            ' decoding="async" onerror="this.remove()">' +
+            ' decoding="async" onerror="artFail(this)">' +
           '<span class="so-thm__tick" aria-hidden="true">✓</span>' +
         '</span>' +
         '<span class="so-thm__body">' +
@@ -5945,8 +6131,11 @@ function renderThemeCards(){
   syncThemeCards();
 }
 
+var SET_PANES = ['account', 'security', 'appearance',
+                 'notifications', 'data', 'diagnostics'];
+
 function showSettingsPane(id){
-  if (id !== 'account' && id !== 'appearance') id = 'appearance';
+  if (SET_PANES.indexOf(id) < 0) id = 'appearance';
   settingsPane = id;
 
   var nav = $('set-nav');
@@ -5965,17 +6154,336 @@ function showSettingsPane(id){
 function renderSettingsAccount(){
   var inn = $('set-acc-in');
   var out = $('set-acc-out');
-  if (!inn || !out) return;
+  if (inn) inn.hidden = !me;
+  if (out) out.hidden = !!me;
 
-  inn.hidden = !me;
-  out.hidden = !!me;
-  if (!me) return;
+  if (me){
+    var n = $('set-nick');
+    var i = $('set-id');
+    if (n) n.innerHTML = nickWithBadge(me.nick, me.admin === true);
+    if (i) i.textContent = idLine(me.displayId, me.id);
+    setAvatar('set-avatar', 'set-avatar-fb');
+  }
 
-  var n = $('set-nick');
-  var i = $('set-id');
-  if (n) n.innerHTML = nickWithBadge(me.nick, me.admin === true);
-  if (i) i.textContent = idLine(me.displayId, me.id);
-  setAvatar('set-avatar', 'set-avatar-fb');
+  renderTgState();
+}
+
+/* Привязка Telegram: одно место правды для «Аккаунта» и «Безопасности». */
+function tgLinked(){ return !!(me && me.tg && me.tg.linked); }
+function tgUrl(){ return (me && me.tg && me.tg.url) || ''; }
+
+function tgLine(){
+  if (!me) return 'Войди по коду из лобби — после входа здесь будет состояние привязки.';
+  if (tgLinked()){
+    return 'Привязан' + (me.tg.name ? ': ' + me.tg.name : '') +
+      '. Один Telegram — один аккаунт: второй не заведёшь.';
+  }
+  return 'Не привязан. Без привязки играть нельзя: сервер пустит только в теневой ' +
+    'лобби, где видно одного себя.';
+}
+
+function renderTgState(){
+  var state = $('set-tg-state');
+  if (state) state.textContent = tgLine();
+
+  var sec = $('set-sec-tg');
+  if (sec) sec.textContent = tgLine();
+
+  var url = tgUrl();
+  var needButton = !!me && !tgLinked() && !!url;
+
+  [['set-tg-btn', needButton], ['set-sec-tg-btn', needButton]].forEach(function(pair){
+    var a = $(pair[0]);
+    if (!a) return;
+    a.hidden = !pair[1];
+    if (pair[1]) a.href = url;
+  });
+
+  var out = $('set-sec-logout');
+  if (out) out.hidden = !me;
+
+  var kv = $('set-sec-kv');
+  if (kv){
+    if (!me){
+      kv.innerHTML = kvRow('Состояние', 'не вошёл', 'bad');
+    } else {
+      var rows = [
+        kvRow('ID', me.displayId || String(me.id), ''),
+        kvRow('Ник', me.nick || '—', ''),
+        kvRow('Админ', me.admin ? 'да' : 'нет', ''),
+        kvRow('Вход открыт', me.since ? shortDate(me.since) : '—', ''),
+        kvRow('Telegram', tgLinked() ? 'привязан' : 'не привязан',
+          tgLinked() ? 'ok' : 'bad')
+      ];
+      kv.innerHTML = rows.join('');
+    }
+  }
+}
+
+function kvRow(key, value, kind){
+  return '<div class="so-set-kv__r"><span class="so-set-kv__k">' + escHtml(key) +
+    '</span><span class="so-set-kv__v' + (kind ? ' so-set-kv__v--' + kind : '') + '">' +
+    escHtml(value) + '</span></div>';
+}
+
+function shortDate(iso){
+  var d = new Date(iso);
+  if (!d || isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+}
+
+/* ── уведомления ── */
+var NOTIFY_KEY = 'vlalchillow.notify';
+var lastRoomState = null;
+
+function notifySupported(){ return typeof window.Notification !== 'undefined'; }
+function notifyWanted(){ return storageGet(NOTIFY_KEY) === '1'; }
+
+function renderNotify(){
+  var box = $('set-notify');
+  var stateEl = $('set-notify-state');
+  if (!box || !stateEl) return;
+
+  var supported = notifySupported();
+  var perm = supported ? Notification.permission : 'unsupported';
+  box.checked = supported && perm === 'granted' && notifyWanted();
+  box.disabled = !supported || perm === 'denied';
+
+  if (!supported) stateEl.textContent = 'Этот браузер не умеет уведомления — сайт работает и без них.';
+  else if (perm === 'denied') stateEl.textContent = 'Уведомления запрещены для этого сайта в настройках браузера.';
+  else if (perm === 'granted' && notifyWanted()) stateEl.textContent = 'Включены: сообщим, когда твоя комната начнёт катку.';
+  else if (perm === 'granted') stateEl.textContent = 'Разрешение есть, уведомления выключены.';
+  else stateEl.textContent = 'Включи — браузер один раз спросит разрешение.';
+}
+
+function wireNotify(){
+  var box = $('set-notify');
+  if (!box) return;
+
+  box.addEventListener('change', function(){
+    if (!box.checked){
+      storageSet(NOTIFY_KEY, '0');
+      renderNotify();
+      return;
+    }
+    if (!notifySupported()){
+      box.checked = false;
+      renderNotify();
+      return;
+    }
+    Notification.requestPermission().then(function(perm){
+      storageSet(NOTIFY_KEY, perm === 'granted' ? '1' : '0');
+      renderNotify();
+    }, function(){
+      storageSet(NOTIFY_KEY, '0');
+      renderNotify();
+    });
+  });
+}
+
+/* Катка началась — одно уведомление на комнату, не на каждое обновление. */
+function maybeNotifyRoom(){
+  if (!notifyWanted() || !notifySupported() || Notification.permission !== 'granted') return;
+
+  var mine = null;
+  for (var i = 0; i < rooms.length; i++) if (rooms[i].isMine) mine = rooms[i];
+
+  if (!mine){ lastRoomState = null; return; }
+
+  var key = mine.n + ':' + mine.state;
+  var previous = lastRoomState;
+  lastRoomState = key;
+  if (previous === null || previous === key) return;
+
+  if (mine.state === 'live'){
+    try {
+      new Notification('Катка началась', {
+        body: 'Комната #' + mine.n + ' — заходи в игру',
+        tag: 'vlalchillow-room-' + mine.n
+      });
+    } catch (e) { /* уведомления — украшение, а не условие */ }
+  }
+}
+
+/* ── данные браузера ── */
+var LOCAL_KEYS = [MENU_THEME_KEY, MENU_TRACK_KEY, MENU_MUSIC_KEY, NOTIFY_KEY];
+
+function localSize(){
+  var total = 0;
+  try {
+    for (var i = 0; i < localStorage.length; i++){
+      var k = localStorage.key(i);
+      total += (k ? k.length : 0) + (localStorage.getItem(k) || '').length;
+    }
+  } catch (e) { return 0; }
+  return total;
+}
+
+function renderData(){
+  var box = $('set-data-kv');
+  if (!box) return;
+
+  var size = localSize();
+  var rows = [
+    kvRow('Тема', menuTheme || '—', ''),
+    kvRow('Музыка', menuMusicOn ? 'включена' : 'выключена', ''),
+    kvRow('Уведомления', notifyWanted() ? 'включены' : 'выключены', ''),
+    kvRow('Запомнено', size > 1024 ? (size / 1024).toFixed(1) + ' КБ' : size + ' байт', '')
+  ];
+  box.innerHTML = rows.join('');
+}
+
+function exportSettings(){
+  var data = { site: 'vlalchillow', saved: new Date().toISOString(), values: {} };
+  LOCAL_KEYS.forEach(function(k){ data.values[k] = storageGet(k); });
+
+  var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'vlalchillow-nastroyki.json';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+function resetSettings(){
+  if (!window.confirm('Сбросить настройки сайта в этом браузере? Аккаунт и привязка Telegram останутся.'))
+    return;
+
+  LOCAL_KEYS.forEach(function(k){
+    try { localStorage.removeItem(k); } catch (e) { /* приватный режим */ }
+  });
+  location.reload();
+}
+
+/* ── диагностика ── */
+var lastPing = null;
+
+function renderDiag(){
+  var box = $('set-diag-kv');
+  if (!box) return;
+
+  var rows = [
+    kvRow('Сервер', location.host || '—', ''),
+    kvRow('Связь', lastPing === null ? 'не проверял' :
+      (lastPing.ok ? lastPing.ms + ' мс' : 'нет ответа'), 
+      lastPing === null ? '' : (lastPing.ok ? 'ok' : 'bad')),
+    kvRow('Игроков онлайн', online.total + ' (лобби ' + online.lobby + ', катки ' + online.match + ')', ''),
+    kvRow('Комнат', String(rooms.length), ''),
+    kvRow('Браузер', (navigator.userAgent || '').slice(0, 90), ''),
+    kvRow('Экран', (window.screen ? window.screen.width + '×' + window.screen.height : '—'), '')
+  ];
+  box.innerHTML = rows.join('');
+}
+
+function pingServer(){
+  var started = (window.performance && performance.now) ? performance.now() : Date.now();
+  lastPing = { ok: false, ms: 0 };
+  renderDiag();
+
+  fetch('api/status', { cache: 'no-store' }).then(function(r){
+    var done = (window.performance && performance.now) ? performance.now() : Date.now();
+    lastPing = { ok: r.ok, ms: Math.max(1, Math.round(done - started)) };
+    renderDiag();
+  }).catch(function(){
+    lastPing = { ok: false, ms: 0 };
+    renderDiag();
+  });
+}
+
+function diagReport(){
+  return [
+    'vlalchillow',
+    'server: ' + location.host,
+    'url: ' + location.href,
+    'online: ' + online.total + ' (lobby ' + online.lobby + ', match ' + online.match + ')',
+    'rooms: ' + rooms.length,
+    'ping: ' + (lastPing ? (lastPing.ok ? lastPing.ms + ' ms' : 'fail') : 'not checked'),
+    'theme: ' + menuTheme,
+    'music: ' + (menuMusicOn ? 'on' : 'off'),
+    'tg: ' + (tgLinked() ? 'linked' : 'not linked'),
+    'ua: ' + navigator.userAgent,
+    'screen: ' + (window.screen ? window.screen.width + 'x' + window.screen.height : '?'),
+    'time: ' + new Date().toISOString()
+  ].join('\n');
+}
+
+function copyDiag(){
+  var text = diagReport();
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){
+      if (typeof toast === 'function') toast('отчёт скопирован');
+    }, function(){ window.prompt('Скопируй отчёт:', text); });
+    return;
+  }
+  window.prompt('Скопируй отчёт:', text);
+}
+
+/* ── окно «нужна привязка» ── */
+var needTgTimer = null;
+
+function showNeedTg(data){
+  var box = $('need-tg');
+  if (!box) return;
+
+  var code = (data && data.tgCode) ? String(data.tgCode) : '';
+  var url = (data && data.tgUrl) ? String(data.tgUrl) : '';
+
+  var codeEl = $('need-tg-code');
+  if (codeEl) codeEl.textContent = code || '—';
+
+  var go = $('need-tg-go');
+  var hint = $('need-tg-hint');
+
+  if (go){
+    if (url){ go.href = url; go.hidden = false; }
+    else go.hidden = true;
+  }
+
+  box.hidden = false;
+
+  if (needTgTimer){ clearInterval(needTgTimer); needTgTimer = null; }
+
+  if (!url){
+    if (hint) hint.textContent =
+      'Бот ещё не отметился на сервере — открой его в Telegram вручную.';
+    return;
+  }
+
+  /* Человеку не нужно искать кнопку: сами уходим в бота, но кнопку оставляем —
+     если Telegram не открылся, он нажмёт её руками. */
+  var left = 3;
+  if (hint) hint.textContent = 'Открываю бота через ' + left + '…';
+  needTgTimer = setInterval(function(){
+    left--;
+    if (left <= 0){
+      clearInterval(needTgTimer);
+      needTgTimer = null;
+      if (hint) hint.textContent = 'Открываю бота…';
+      location.href = url;
+      return;
+    }
+    if (hint) hint.textContent = 'Открываю бота через ' + left + '…';
+  }, 1000);
+}
+
+function initSettingsExtra(){
+  wireNotify();
+  renderNotify();
+  renderTgState();
+  renderData();
+  renderDiag();
+
+  var ping = $('set-diag-ping');
+  if (ping) ping.addEventListener('click', pingServer);
+  var copy = $('set-diag-copy');
+  if (copy) copy.addEventListener('click', copyDiag);
+  var exp = $('set-data-export');
+  if (exp) exp.addEventListener('click', exportSettings);
+  var reset = $('set-data-reset');
+  if (reset) reset.addEventListener('click', resetSettings);
+  var out = $('set-sec-logout');
+  if (out) out.addEventListener('click', logout);
 }
 
 function renderSettings(){
@@ -5984,6 +6492,9 @@ function renderSettings(){
   if (music) music.checked = menuMusicOn;
   showSettingsPane(settingsPane);
   renderSettingsAccount();
+  renderNotify();
+  renderData();
+  renderDiag();
 }
 
 function initSettings(){
@@ -6036,6 +6547,7 @@ function initSettings(){
     else location.hash = '#/settings';
   });
 
+  initSettingsExtra();
   armMenuAudio();
   initMenuAudioLifecycle();
   if (menuMusicOn) playMenuMusic();
@@ -9236,7 +9748,7 @@ function msArtHtml(o){
   var pair = huePair(o.modeId || o.map || 'match').split('|');
   return '<div class="so-ms__art' + (url ? '' : ' is-off') +
     '" style="--c1:' + pair[0] + ';--c2:' + pair[1] + '">' +
-    (url ? '<img src="' + esc(url) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '') +
+    (url ? '<img src="' + esc(artUrl(url)) + '" alt="" loading="lazy" decoding="async" onerror="artFail(this)">' : '') +
     '<div class="so-ms__art-top">' +
       '<span>' + esc(o.kicker || '') + '</span>' +
       (o.badge || '') +
@@ -9608,7 +10120,9 @@ function loginFrom(codeInput, err, btn){
         nick: res.data.nick,
         admin: res.data.admin === true,
         customId: res.data.customId || null,
-        displayId: res.data.displayId || String(res.data.id)
+        displayId: res.data.displayId || String(res.data.id),
+        since: res.data.since || null,
+        tg: res.data.tg || null
       });
       loadRooms().then(function(){ renderStats(); renderRooms(); });
     })
@@ -9636,7 +10150,9 @@ function loadMe(){
         nick: res.data.nick,
         admin: res.data.admin === true,
         customId: res.data.customId || null,
-        displayId: res.data.displayId || String(res.data.id)
+        displayId: res.data.displayId || String(res.data.id),
+        since: res.data.since || null,
+        tg: res.data.tg || null
       });
       return;
     }
@@ -9666,6 +10182,7 @@ function joinCmd(r){
 }
 
 function renderRooms(){
+  maybeNotifyRoom();
   var fm = $('f-mode').value, fmap = $('f-map').value;
   var list = rooms.filter(function(r){
     if (fm && r.mode !== fm) return false;
@@ -9945,6 +10462,13 @@ function createRoom(){
     .then(function(res){
       if (!res.ok){
         noteAuthLoss(res);
+        /* Привязка нужна до всего остального: сервер не создаёт комнату и даёт
+           код с готовой ссылкой в бота — показываем окно, а не строчку ошибки. */
+        if (res.data && res.data.code === 'need_tg'){
+          err.textContent = 'для игры привяжи Telegram — откроется бот';
+          showNeedTg(res.data);
+          return;
+        }
         err.textContent = describeError(res.data, res.status);
         return;
       }
@@ -9992,6 +10516,7 @@ function describeError(data, status){
   if (code === 'no_room') return 'такой комнаты уже нет — обнови список';
   if (code === 'not_ended') return (data && data.message) || 'катку завершить не получилось';
   if (code === 'auth_disabled') return 'на этом сервере вход отключён';
+  if (code === 'need_tg') return 'сначала привяжи Telegram — без него комнату не создать';
   if (status === 429) return 'слишком часто — подожди пару секунд';
   return 'не получилось: ' + (code || status);
 }
@@ -10658,7 +11183,7 @@ function renderHomeRooms(){
 
     return '<a class="so-hroom" href="#/room/' + r.n + '">' +
       '<span class="so-hroom__art" style="--c1:' + pair[0] + ';--c2:' + pair[1] + '">' +
-        (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '') +
+        (img ? '<img src="' + esc(artUrl(img)) + '" alt="" loading="lazy" decoding="async" onerror="artFail(this)">' : '') +
         '<span class="so-hroom__num">#' + r.n + '</span>' +
         '<span class="so-hroom__state so-hroom__state' + stateCls + '">' + state + '</span>' +
       '</span>' +
@@ -11181,5 +11706,38 @@ if (typeof window !== 'undefined') {
   };
 }
 </script>
+
+<!-- Не загрузилось с внешнего сайта: три попытки не помогли — говорим прямо. -->
+<div class="so-mediapro" id="media-problem" hidden role="dialog" aria-modal="true"
+     aria-labelledby="media-problem-t">
+  <div class="so-mediapro__card">
+    <div class="so-mediapro__t" id="media-problem-t">НЕ ЗАГРУЗИЛОСЬ</div>
+    <p class="so-mediapro__d" id="media-problem-d">Картинки и музыка не пришли с внешнего сайта.</p>
+    <ul class="so-mediapro__l">
+      <li><b>Чаще всего это VPN.</b> Он режет Fandom, и сервер не может скачать файл.</li>
+      <li>Мобильные операторы иногда блокируют зарубежные CDN — попробуй другую сеть.</li>
+      <li>После первой удачной загрузки файлы живут в кэше сервера и VPN уже не мешает.</li>
+    </ul>
+    <div class="so-mediapro__b">
+      <button class="so-btn so-btn--sm" type="button" id="media-problem-retry">ПОВТОРИТЬ</button>
+      <button class="so-btn so-btn--sm so-btn--ghost" type="button" id="media-problem-ok">ПОНЯТНО</button>
+    </div>
+  </div>
+</div>
+<!-- Без привязки Telegram играть нельзя: одна кнопка и авто-переход в бота. -->
+<div class="so-needtg" id="need-tg" hidden role="dialog" aria-modal="true"
+     aria-labelledby="need-tg-t">
+  <div class="so-needtg__card">
+    <div class="so-needtg__t" id="need-tg-t">НУЖНА ПРИВЯЗКА TELEGRAM</div>
+    <p class="so-needtg__d">Без привязки сервер не пускает в игру: комнату не создать,
+       команды не работают, а в лобби видно только себя.</p>
+    <p class="so-needtg__d">Откроется бот и привяжет Telegram к аккаунту. Код:
+       <b id="need-tg-code">—</b> — он живёт час.</p>
+    <p class="so-needtg__hint" id="need-tg-hint">Открываю бота…</p>
+    <div class="so-needtg__b">
+      <a class="so-btn so-btn--sm" id="need-tg-go" href="#">ОТКРЫТЬ БОТА</a>
+    </div>
+  </div>
+</div>
 </body>
 </html>

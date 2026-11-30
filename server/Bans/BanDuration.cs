@@ -11,7 +11,7 @@ namespace StandChillow.LanServer.Bans;
 public static class BanDuration
 {
     public const int DefaultMinMinutes = 10;
-    public const int DefaultMaxDays = 14;
+    public const int DefaultMaxDays = 90;
 
     /// <summary>Срок, если админ его не написал (не используется: срок обязателен).</summary>
     public static TimeSpan Default => TimeSpan.FromMinutes(30);

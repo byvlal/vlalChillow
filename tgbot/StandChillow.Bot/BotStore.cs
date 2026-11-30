@@ -123,6 +123,27 @@ public sealed partial class BotStore : IDisposable
         TrySetMode(_path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
     }
 
+    /// <summary>
+    /// Все привязки: при старте бот отдаёт их серверу, чтобы после выкатки никто
+    /// не вводил код заново.
+    /// </summary>
+    public List<UserBinding> All()
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT telegram_id, player_id, nick, session_token,
+                   created_utc, updated_utc
+            FROM users;
+            """;
+
+        var list = new List<UserBinding>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+            list.Add(ReadBinding(reader));
+        return list;
+    }
+
     public UserBinding? Get(long telegramId)
     {
         using var connection = Open();
