@@ -65,6 +65,9 @@ public sealed class WebPanelHost : IDisposable
     private readonly Func<string> _indexHtml;
     private readonly AvatarCache _avatars;
 
+    /// <summary>Картинки и музыка вики: качаем один раз, отдаём с диска.</summary>
+    private readonly ArtCache _art;
+
     private GameNetHost? _host;
     private Task? _tickLoop;
     private readonly DateTime _startedUtc = DateTime.UtcNow;
@@ -105,6 +108,9 @@ public sealed class WebPanelHost : IDisposable
         // Кэш аватаров общий с игровым хостом: лобби кладёт, сайт читает.
         _avatars = avatars
             ?? new AvatarCache(Path.Combine(AppContext.BaseDirectory, "avatars"));
+
+        // Кэш вики-арта вне репозитория: cache/art рядом с exe, имя — SHA-256 ссылки.
+        _art = new ArtCache(Path.Combine(AppContext.BaseDirectory, "cache", "art"));
 
         // Админы: пароли и права лежат в auth/ рядом с config.json. Игра получает
         // тот же объект, поэтому смена пароля сразу видна обеим сторонам.
@@ -178,6 +184,9 @@ public sealed class WebPanelHost : IDisposable
                 AvatarById = AvatarOfPlayer,
                 // Публичный профиль: тот же кэш, но без требования сессии.
                 PublicAvatarById = CachedAvatarOfPlayer,
+
+                // Картинки и музыка: /api/art?u=... — только домен вики Standoff 2.
+                Art = _art,
 
                 // Префикс подпути: со слэшем в proxy_pass прокси его срежет, но
                 // конфиг правит владелец — роутер обязан понимать оба варианта.
@@ -288,6 +297,12 @@ public sealed class WebPanelHost : IDisposable
             return false;
 
         PrintAddresses();
+
+        // Прогрев арта: один раз в фоне. Не скачалось — докачается по запросу
+        // игрока, поэтому падение CDN не мешает сайту подняться.
+        var artUrls = WebPanelRouter.ExtractArtUrls(_indexHtml());
+        Console.WriteLine($"[art] в странице {artUrls.Count} ссылок на вики");
+        _ = Task.Run(() => _art.PrefetchAsync(artUrls, _tickCts.Token));
 
         _tickLoop = Task.Run(() => TickLoopAsync(_tickCts.Token));
         return true;
@@ -501,6 +516,7 @@ public sealed class WebPanelHost : IDisposable
     {
         Stop();
         _server_.Dispose();
+        _art.Dispose();
         _tickCts.Dispose();
     }
 

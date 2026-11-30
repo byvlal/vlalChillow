@@ -759,7 +759,7 @@ body.is-home{background:var(--so-bg)}
 }
 :root{
   /* дефолт до первого выбора и без JS — тема 1.1.0; дальше фон ставит JS */
-  --so-pagebg:url("https://static.wikia.nocookie.net/standoff-2/images/0/01/%D0%97%D0%B0%D0%B4%D0%BD%D0%B8%D0%B9_%D1%84%D0%BE%D0%BD_%D0%B3%D0%BB%D0%B0%D0%B2%D0%BD%D0%BE%D0%B3%D0%BE_%D0%BC%D0%B5%D0%BD%D1%8E_1.1.0.png/revision/latest/scale-to-width-down/1280?cb=20261031090539&path-prefix=ru");
+  --so-pagebg:url("api/art?u=https%3A%2F%2Fstatic.wikia.nocookie.net%2Fstandoff-2%2Fimages%2F0%2F01%2F%25D0%2597%25D0%25B0%25D0%25B4%25D0%25BD%25D0%25B8%25D0%25B9_%25D1%2584%25D0%25BE%25D0%25BD_%25D0%25B3%25D0%25BB%25D0%25B0%25D0%25B2%25D0%25BD%25D0%25BE%25D0%25B3%25D0%25BE_%25D0%25BC%25D0%25B5%25D0%25BD%25D1%258E_1.1.0.png%2Frevision%2Flatest%2Fscale-to-width-down%2F1280%3Fcb%3D20261031090539%26path-prefix%3Dru");
   --so-pagebg-top:.18;
   --so-pagebg-mid:.34;
 }
@@ -2948,6 +2948,18 @@ img.so-pubav{object-fit:cover;}
   .so-view.is-enter > .so-hero{animation:none}
   .so-lb__row,.so-lb__tab,.so-ol{transition:none}
 }
+
+/* ── окно «не загрузилось с внешнего сайта» ── */
+.so-mediapro{position:fixed;inset:0;z-index:90;display:flex;align-items:center;
+  justify-content:center;padding:18px;background:rgba(3,8,14,.74);backdrop-filter:blur(3px)}
+.so-mediapro[hidden]{display:none}
+.so-mediapro__card{width:100%;max-width:470px;background:#0d1a24;border:1px solid var(--so-line);
+  border-radius:14px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.so-mediapro__t{font-weight:800;letter-spacing:.06em;font-size:13px;color:#e6b98a}
+.so-mediapro__d{margin:10px 0 0;font-size:14px;line-height:1.45;color:var(--so-text)}
+.so-mediapro__l{margin:12px 0 0;padding-left:18px;font-size:13px;line-height:1.5;color:#9fb4c4}
+.so-mediapro__l b{color:var(--so-text)}
+.so-mediapro__b{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -5451,9 +5463,20 @@ function menuThemeById(v){
 
 /* Превью и фон — уменьшенные копии с вики: полный фон весит мегабайты,
    а карточке хватает 320 px. */
+/* Каждая картинка и тема живут на Fandom — под VPN он закрыт. Панель отдаёт
+   их из своего кэша: /api/art?u=<ссылка>. Остальные адреса (аватары, media/)
+   не трогаем. */
+var ART_PREFIX = 'https://static.wikia.nocookie.net/';
+
+function artUrl(u){
+  if (!u) return u;
+  u = String(u);
+  return u.indexOf(ART_PREFIX) === 0 ? 'api/art?u=' + encodeURIComponent(u) : u;
+}
+
 function themeThumb(url, width){
   if (!url || url.indexOf('/scale-to-width-down/') >= 0) return url;
-  return url.replace('/revision/latest', '/revision/latest/scale-to-width-down/' + width);
+  return artUrl(url.replace('/revision/latest', '/revision/latest/scale-to-width-down/' + width));
 }
 
 function currentMenuTrack(){
@@ -5534,6 +5557,7 @@ function musicFlush(tail){
    поэтому «загрузка 43%» честная, а не бегущая полоска. И сторож: поток,
    который замолчал, отменяется, а не висит на «99%» до перезагрузки. */
 function musicLoad(url){
+  url = artUrl(url);
   /* Старый браузер без fetch: пусть тянет медиаэлемент, как раньше. */
   if (typeof fetch !== 'function')
     return Promise.reject(new Error('fetch недоступен'));
@@ -5684,6 +5708,46 @@ function reportMediaError(where, url, detail){
   } catch (e) { /* ignore */ }
 }
 
+
+/* ── не загрузилось: три попытки, потом говорим правду ──
+   Раньше картинка просто исчезала, и человек не знал, что случилось.
+   Теперь: две повторные попытки, затем окно с причиной и что делать. */
+var ART_TRIES = 3;
+
+function artFail(img){
+  var tries = parseInt(img.getAttribute('data-art-try') || '0', 10) + 1;
+  if (tries < ART_TRIES){
+    img.setAttribute('data-art-try', String(tries));
+    var src = img.getAttribute('src') || '';
+    var bust = (src.indexOf('?') >= 0 ? '&' : '?') + 'r=' + tries;
+    setTimeout(function(){ img.src = src + bust; }, 350 * tries);
+    return;
+  }
+  img.remove();
+  showMediaProblem('картинки');
+}
+
+function showMediaProblem(what){
+  var box = document.getElementById('media-problem');
+  if (!box) return;
+  var text = document.getElementById('media-problem-d');
+  if (text) text.textContent = 'Не удалось загрузить ' + (what || 'файлы') +
+    ' с внешнего сайта: три попытки подряд не сработали.';
+  box.hidden = false;
+}
+
+function hideMediaProblem(){
+  var box = document.getElementById('media-problem');
+  if (box) box.hidden = true;
+}
+
+(function wireMediaProblem(){
+  var retry = document.getElementById('media-problem-retry');
+  var ok = document.getElementById('media-problem-ok');
+  if (retry) retry.addEventListener('click', function(){ location.reload(); });
+  if (ok) ok.addEventListener('click', hideMediaProblem);
+})();
+
 function resumeMenuAudio(){
   var audio = ensureMenuAudio();
   /* Браузер без mp3: честно говорим, а не молчим с вечной «загрузкой». */
@@ -5775,6 +5839,7 @@ function startMenuLoad(url){
     musicStep('fail ' + ((err && err.name) || '?') + (why ? '/' + why : ''));
     reportMediaError('fetch', url, ((err && err.name) || '?') + ': ' +
       ((err && err.message) || String(err)));
+    showMediaProblem('музыку');
     /* Обрыв, тишина или битая запись в кэше: следующий раз качаем мимо кэша. */
     if (err && (err.name === 'MusicNet' || err.name === 'MusicShort' ||
                 err.name === 'MusicTimeout'))
@@ -5798,7 +5863,7 @@ function menuPlayStream(url, why){
   menuTrackBlob = '';
   menuTrackUrl = url;
   menuTrackMode = 'stream';
-  audio.src = url;
+  audio.src = artUrl(url);
   if (prev){
     try { URL.revokeObjectURL(prev); } catch (e) { /* уже отозван */ }
   }
@@ -5928,7 +5993,7 @@ function renderThemeCards(){
         escHtml(t.v) + '" aria-pressed="false">' +
         '<span class="so-thm__art">' +
           '<img src="' + escHtml(themeThumb(t.bg, 320)) + '" alt="" loading="lazy"' +
-            ' decoding="async" onerror="this.remove()">' +
+            ' decoding="async" onerror="artFail(this)">' +
           '<span class="so-thm__tick" aria-hidden="true">✓</span>' +
         '</span>' +
         '<span class="so-thm__body">' +
@@ -9234,7 +9299,7 @@ function msArtHtml(o){
   var pair = huePair(o.modeId || o.map || 'match').split('|');
   return '<div class="so-ms__art' + (url ? '' : ' is-off') +
     '" style="--c1:' + pair[0] + ';--c2:' + pair[1] + '">' +
-    (url ? '<img src="' + esc(url) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '') +
+    (url ? '<img src="' + esc(artUrl(url)) + '" alt="" loading="lazy" decoding="async" onerror="artFail(this)">' : '') +
     '<div class="so-ms__art-top">' +
       '<span>' + esc(o.kicker || '') + '</span>' +
       (o.badge || '') +
@@ -10656,7 +10721,7 @@ function renderHomeRooms(){
 
     return '<a class="so-hroom" href="#/room/' + r.n + '">' +
       '<span class="so-hroom__art" style="--c1:' + pair[0] + ';--c2:' + pair[1] + '">' +
-        (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '') +
+        (img ? '<img src="' + esc(artUrl(img)) + '" alt="" loading="lazy" decoding="async" onerror="artFail(this)">' : '') +
         '<span class="so-hroom__num">#' + r.n + '</span>' +
         '<span class="so-hroom__state so-hroom__state' + stateCls + '">' + state + '</span>' +
       '</span>' +
@@ -11179,5 +11244,23 @@ if (typeof window !== 'undefined') {
   };
 }
 </script>
+
+<!-- Не загрузилось с внешнего сайта: три попытки не помогли — говорим прямо. -->
+<div class="so-mediapro" id="media-problem" hidden role="dialog" aria-modal="true"
+     aria-labelledby="media-problem-t">
+  <div class="so-mediapro__card">
+    <div class="so-mediapro__t" id="media-problem-t">НЕ ЗАГРУЗИЛОСЬ</div>
+    <p class="so-mediapro__d" id="media-problem-d">Картинки и музыка не пришли с внешнего сайта.</p>
+    <ul class="so-mediapro__l">
+      <li><b>Чаще всего это VPN.</b> Он режет Fandom, и сервер не может скачать файл.</li>
+      <li>Мобильные операторы иногда блокируют зарубежные CDN — попробуй другую сеть.</li>
+      <li>После первой удачной загрузки файлы живут в кэше сервера и VPN уже не мешает.</li>
+    </ul>
+    <div class="so-mediapro__b">
+      <button class="so-btn so-btn--sm" type="button" id="media-problem-retry">ПОВТОРИТЬ</button>
+      <button class="so-btn so-btn--sm so-btn--ghost" type="button" id="media-problem-ok">ПОНЯТНО</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>

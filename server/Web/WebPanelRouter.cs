@@ -77,6 +77,11 @@ public sealed partial class WebPanelRouter
         if (request.Method == "POST" && path == "/api/client-error")
             return ClientError(request);
 
+        // Картинки и музыка вики: отдаём из своего кэша, чтобы VPN и блокировки
+        // Fandom не ломали оформление. Проверка ссылки — в ArtCache.
+        if (request.Method == "GET" && path == ArtPath)
+            return Art(request);
+
         if (request.Method == "GET" && path == "/api/rooms")
             return WebResponse.Json(BuildRoomsJson(SessionOf(request)));
 
@@ -696,6 +701,11 @@ public sealed class WebPanelRouterOptions
     /// Префикс подпути за прокси (например <c>/vlalchillow</c>). Пусто — панель в корне.
     /// </summary>
     public string BasePath { get; init; } = "";
+
+    /// <summary>
+    /// Кэш картинок и музыки вики. <c>null</c> — раздача <c>/api/art</c> выключена.
+    /// </summary>
+    public ArtCache? Art { get; init; }
 
     /// <summary>
     /// Поднять игровую комнату по записи реестра. Возвращает текст ошибки или <c>null</c>.
