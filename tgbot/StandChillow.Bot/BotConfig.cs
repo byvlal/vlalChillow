@@ -57,8 +57,14 @@ public sealed class BotConfig
     /// <summary>Как часто бот сверяет список комнат для анонсов.</summary>
     public TimeSpan AnnouncePoll { get; init; } = TimeSpan.FromSeconds(1);
 
-    /// <summary>Пауза между ответами на «хочу играть» в одном чате.</summary>
-    public TimeSpan GroupReplyCooldown { get; init; } = TimeSpan.FromSeconds(3);
+    /// <summary>
+    /// Пауза между напоминаниями «комнаты создаются в боте» в одном чате.
+    /// </summary>
+    /// <remarks>
+    /// Две минуты: одно напоминание на группу, а не на каждое «го» в беседе.
+    /// Анонсы созданных комнат этим не ограничены — они идут своим путём.
+    /// </remarks>
+    public TimeSpan GroupReplyCooldown { get; init; } = TimeSpan.FromMinutes(2);
 
     /// <summary>Пауза между ответами одному человеку в одном чате (0 — без паузы).</summary>
     public TimeSpan GroupUserCooldown { get; init; } = TimeSpan.Zero;
@@ -171,7 +177,7 @@ public sealed class BotConfig
             AnnouncePoll = TimeSpan.FromSeconds(
                 Math.Clamp(ParseInt(get("BOT_ANNOUNCE_POLL_SEC"), 1), 1, 600)),
             GroupReplyCooldown = TimeSpan.FromSeconds(
-                Math.Clamp(ParseInt(get("BOT_GROUP_REPLY_COOLDOWN_SEC"), 3), 0, 86400)),
+                Math.Clamp(ParseInt(get("BOT_GROUP_REPLY_COOLDOWN_SEC"), 120), 0, 86400)),
             GroupUserCooldown = TimeSpan.FromSeconds(
                 Math.Clamp(ParseInt(get("BOT_GROUP_USER_COOLDOWN_SEC"), 0), 0, 604800)),
             GroupRepeatCooldown = TimeSpan.FromSeconds(
