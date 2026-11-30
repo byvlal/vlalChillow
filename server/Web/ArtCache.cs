@@ -164,9 +164,41 @@ public sealed class ArtCache : IDisposable
         };
     }
 
-    /// <summary>Взять файл с диска. Нет или не читается — <c>false</c>.</summary>
-    public bool TryRead(string url, out ArtItem item)
+    /// <summary>
+    /// Тип по первым байтам файла. Fandom отдаёт WebP даже с именем <c>.png</c>, и
+    /// врать в <c>Content-Type</c> нельзя: с <c>nosniff</c> браузер верит заголовку.
+    /// </summary>
+    public static string? SniffContentType(ReadOnlySpan<byte> b)
     {
+        if (b.Length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF)
+            return "image/jpeg";
+        if (b.Length >= 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47)
+            return "image/png";
+        if (b.Length >= 6 && b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8')
+            return "image/gif";
+        if (b.Length >= 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
+            && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P')
+            return "image/webp";
+        if (b.Length >= 4 && b[0] == 'O' && b[1] == 'g' && b[2] == 'g' && b[3] == 'S')
+            return "audio/ogg";
+        if (b.Length >= 8 && b[4] == 'f' && b[5] == 't' && b[6] == 'y' && b[7] == 'p')
+            return "video/mp4";
+        if (b.Length >= 3 && b[0] == 'I' && b[1] == 'D' && b[2] == '3')
+            return "audio/mpeg";
+        if (b.Length >= 2 && b[0] == 0xFF && (b[1] == 0xF3 || b[1] == 0xFB || b[1] == 0xF2))
+            return "audio/mpeg";
+
+        // SVG — текст: смотрим начало без BOM и пустых строк.
+        var head = Encoding.UTF8.GetString(b.Length > 512 ? b[..512] : b).TrimStart('\uFEFF', ' ', '\r', '\n', '\t');
+        if (head.StartsWith("<svg", StringComparison.OrdinalIgnoreCase)
+            || (head.StartsWith("<?xml", StringComparison.Ordinal) && head.Contains("<svg")))
+            return "image/svg+xml";
+
+        return null;
+    }
+
+    /// <summary>Взять файл с диска. Нет или не читается — <c>false</c>.</summary>
+    public bool TryRead(string url, out ArtItem item)    {
         item = null!;
         if (!TryParse(url, out var uri))
             return false;
@@ -178,7 +210,7 @@ public sealed class ArtCache : IDisposable
             if (!File.Exists(path))
                 return false;
             var bytes = File.ReadAllBytes(path);
-            var type = ContentTypeOf(uri) ?? "application/octet-stream";
+            var type = SniffContentType(bytes) ?? ContentTypeOf(uri) ?? "application/octet-stream";
             item = new ArtItem(key, type, bytes);
             return true;
         }
@@ -314,7 +346,7 @@ public sealed class ArtCache : IDisposable
                     return null;
 
                 Save(key, bytes);
-                return new ArtItem(key, type, bytes);
+                return new ArtItem(key, SniffContentType(bytes) ?? type, bytes);
             }
             catch (OperationCanceledException)
             {

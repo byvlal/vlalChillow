@@ -28,10 +28,18 @@ public sealed partial class WebPanelRouter
         @"https://static\.wikia\.nocookie\.net/[^\s""'<>)\\]+",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
+    /// <summary>Ширина обложек в главном меню сайта — греем ровно её, а не оригинал.</summary>
+    private const int PrefetchWidth = 1280;
+
     /// <summary>
     /// Все ссылки на вики в готовой странице — по ним прогревается кэш при старте.
     /// Порядок сохраняется: в HTML сначала миниатюры тем, потом фоны и музыка.
     /// </summary>
+    /// <remarks>
+    /// Обложки в меню страница просит уменьшенными (<c>scale-to-width-down/1280</c>), а в
+    /// разметке лежит ссылка на оригинал. Греем тот адрес, который реально поедет в
+    /// браузер: иначе сервер качал бы трёхмегабайтные исходники, которых никто не увидит.
+    /// </remarks>
     public static IReadOnlyList<string> ExtractArtUrls(string html)
     {
         if (string.IsNullOrEmpty(html))
@@ -41,11 +49,30 @@ public sealed partial class WebPanelRouter
         var list = new List<string>();
         foreach (Match match in ArtUrlRegex.Matches(html))
         {
-            if (seen.Add(match.Value))
-                list.Add(match.Value);
+            var url = ScaledForPage(match.Value);
+            if (seen.Add(url))
+                list.Add(url);
         }
 
         return list;
+    }
+
+    /// <summary>Картинку — на ширину меню; музыку и уже уменьшенное не трогаем.</summary>
+    private static string ScaledForPage(string url)
+    {
+        if (!ArtCache.TryParse(url, out var uri))
+            return url;
+        if (!(ArtCache.ContentTypeOf(uri) ?? "").StartsWith("image/", StringComparison.Ordinal))
+            return url;
+        if (uri.AbsolutePath.Contains("/scale-to-width-down/", StringComparison.Ordinal))
+            return url;
+
+        var at = url.IndexOf("/revision/latest", StringComparison.Ordinal);
+        if (at < 0)
+            return url;
+
+        const string marker = "/revision/latest";
+        return url[..at] + marker + "/scale-to-width-down/" + PrefetchWidth + url[(at + marker.Length)..];
     }
 
     private WebResponse Art(WebRequestContext request)
