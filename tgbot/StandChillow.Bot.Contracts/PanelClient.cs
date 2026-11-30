@@ -90,11 +90,15 @@ public sealed class PanelClient : IDisposable
     // ── вход игрока ─────────────────────────────────────────────────────────
 
     /// <summary>Обменять код из лобби на профиль и токен сессии.</summary>
-    public async Task<AuthResult> AuthenticateAsync(string code, CancellationToken ct = default)
+    public async Task<AuthResult> AuthenticateAsync(
+        string code, long telegramId = 0, string? telegramName = null,
+        CancellationToken ct = default)
     {
+        // tgId уходит вместе с кодом: сервер привязывает Telegram к игроку сразу,
+        // поэтому сайту и игре не нужен отдельный шаг «привяжи».
         using var response = await SendRawAsync(
             HttpMethod.Post, UriFor("api/auth"), token: null,
-            body: new { code }, ct);
+            body: new { code, tgId = telegramId, tgName = telegramName }, ct);
 
         var bytes = await ReadBytesAsync(response, ct);
         var profile = Deserialize<Profile>(bytes);
@@ -253,6 +257,30 @@ public sealed class PanelClient : IDisposable
 
     // ── транспорт ───────────────────────────────────────────────────────────
 
+    /// <summary>
+    /// Залить привязки на сервер: у кого в боте они уже есть, тому код заново не нужен.
+    /// </summary>
+    public async Task<TgSyncResult> SyncTgAsync(
+        string? username,
+        IReadOnlyList<(long TgId, int PlayerId, string Nick)> links,
+        CancellationToken ct = default)
+    {
+        using var response = await SendRawAsync(
+            HttpMethod.Post, UriFor("api/tg-sync"), token: null,
+            body: new
+            {
+                username,
+                links = links.Select(l => new
+                {
+                    playerId = l.PlayerId,
+                    tgId = l.TgId,
+                    name = l.Nick,
+                }).ToArray(),
+            }, ct);
+
+        return await ReadAsync<TgSyncResult>(response, ct);
+    }
+
     private Uri UriFor(string relative) => new(_botBase, relative);
 
     private async Task<HttpResponseMessage> SendRawAsync(
@@ -378,3 +406,6 @@ public sealed class PanelClient : IDisposable
 
 /// <summary>Профиль и токен, полученные при обмене кода из лобби.</summary>
 public sealed record AuthResult(Profile Profile, string Token);
+
+/// <summary>Что вышло из заливки привязок: сколько новых из общего числа.</summary>
+public sealed record TgSyncResult(bool Ok, int Added, int Total);

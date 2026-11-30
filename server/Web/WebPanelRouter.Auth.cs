@@ -81,6 +81,19 @@ public sealed partial class WebPanelRouter
         if (session is null)
             return ApiError(503, "too_many_sessions", "на сервере кончились сессии — попробуй позже");
 
+        // Бот знает, кто это в Telegram, — привязываем сразу при входе. Пара
+        // «игрок ↔ Telegram» одна в обе стороны: чужую не переносим, а отказываем.
+        if (_options.TgLinks is { } tgLinks && parsed.TgId is > 0
+            && !tgLinks.TryBind(entry.PlayerId, parsed.TgId.Value, parsed.TgName, out var bindError))
+        {
+            _options.Sessions.Drop(session.Token);
+            Console.WriteLine(
+                $"[tg] привязка отклонена: ID {entry.PlayerId} ← Telegram {parsed.TgId} ({bindError})");
+            return ApiError(409, bindError, bindError == "tg_taken"
+                ? "этот Telegram уже привязан к другому аккаунту — один Telegram, один аккаунт"
+                : "к этому аккаунту уже привязан другой Telegram — привязку не меняем");
+        }
+
         Console.WriteLine(
             $"[web] авторизация: '{entry.Nick}' (ID {entry.PlayerId}) обменял код " +
             $"с {request.RemoteAddress}");
@@ -179,6 +192,17 @@ public sealed partial class WebPanelRouter
             writer.WriteString("displayId", display);
             writer.WriteString("since", session.IssuedUtc.ToString("O"));
             writer.WriteBoolean("admin", _options.IsAdminById?.Invoke(session.PlayerId) ?? false);
+
+            // Состояние привязки: сайт по нему решает, показывать ли «привяжи».
+            var tg = _options.TgLinks?.Of(session.PlayerId);
+            writer.WriteStartObject("tg");
+            writer.WriteBoolean("linked", tg is not null);
+            writer.WriteString("name", tg?.TgName);
+            writer.WriteString("url", tg is null
+                ? _options.Bot?.DeepLink(_options.LoginCodeFor?.Invoke(session.PlayerId, session.Nick))
+                : null);
+            writer.WriteEndObject();
+
             writer.WriteEndObject();
         }
 
@@ -212,5 +236,5 @@ public sealed partial class WebPanelRouter
     }
 
     /// <summary>Тело <c>POST /api/auth</c>.</summary>
-    private sealed record AuthRequest(string? Code);
+    private sealed record AuthRequest(string? Code, long? TgId, string? TgName);
 }

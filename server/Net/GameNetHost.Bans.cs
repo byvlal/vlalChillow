@@ -548,6 +548,10 @@ public sealed partial class GameNetHost
             if (_shadowPeers.ContainsKey(peer))
                 return true;
 
+        // Теневой лобби «привяжи Telegram»: чат и команды тоже мимо.
+        if (IsUnlinkedPeer(peer))
+            return true;
+
         return IsNickRejected(peer);
     }
 

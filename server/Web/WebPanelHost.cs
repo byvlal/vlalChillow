@@ -68,6 +68,12 @@ public sealed class WebPanelHost : IDisposable
     /// <summary>Картинки и музыка вики: качаем один раз, отдаём с диска.</summary>
     private readonly ArtCache _art;
 
+    /// <summary>Привязки «игрок ↔ Telegram». Общие с игровым хостом.</summary>
+    private readonly TgLinks _tgLinks;
+
+    /// <summary>Имя бота для ссылок <c>t.me/…?start=код</c>.</summary>
+    private readonly BotIdentity _bot;
+
     private GameNetHost? _host;
     private Task? _tickLoop;
     private readonly DateTime _startedUtc = DateTime.UtcNow;
@@ -100,7 +106,9 @@ public sealed class WebPanelHost : IDisposable
         ServerConfig server,
         AvatarCache? avatars = null,
         AdminStore? adminStore = null,
-        BotKeyStore? botKey = null)
+        BotKeyStore? botKey = null,
+        TgLinks? tgLinks = null,
+        BotIdentity? botIdentity = null)
     {
         _server = server;
         _config = server.Web;
@@ -118,6 +126,11 @@ public sealed class WebPanelHost : IDisposable
         _adminStore = adminStore ?? new AdminStore(authDirectory, Console.WriteLine);
         _adminStore.Initialize(server.Admin.Ids, server.Admin.MegaIds, DateTime.UtcNow);
         _sessions = new SiteSessions(Path.Combine(authDirectory, "site-sessions.json"));
+
+        // Привязки: файл рядом с паролями админов, чтобы бэкап auth/ забирал и их.
+        _tgLinks = tgLinks ?? new TgLinks(Path.Combine(authDirectory, "tg-links.json"));
+        _bot = botIdentity
+            ?? new BotIdentity(Path.Combine(authDirectory, "tgbot", "bot.json"));
         _adminSessions = new AdminSessions(
             Path.Combine(authDirectory, "sessions.json"), _adminStore);
 
@@ -187,6 +200,11 @@ public sealed class WebPanelHost : IDisposable
 
                 // Картинки и музыка: /api/art?u=... — только домен вики Standoff 2.
                 Art = _art,
+
+                // Привязка Telegram: без неё комнату не создать и в игру не попасть.
+                TgLinks = _tgLinks,
+                Bot = _bot,
+                LoginCodeFor = ShadowCodeFor,
 
                 // Префикс подпути: со слэшем в proxy_pass прокси его срежет, но
                 // конфиг правит владелец — роутер обязан понимать оба варианта.
@@ -268,6 +286,12 @@ public sealed class WebPanelHost : IDisposable
             },
             _router.Route);
     }
+
+    /// <summary>
+    /// Код для бота: живой, а если протух — новый девятизначный (час жизни).
+    /// </summary>
+    private string? ShadowCodeFor(int playerId, string nick) =>
+        _host?.SiteCodes.IssueShadow(playerId, nick, DateTime.UtcNow);
 
     /// <summary>Реестр комнат — то, что видит и панель, и <c>/join</c>.</summary>
     public RoomRegistry Rooms => _rooms;

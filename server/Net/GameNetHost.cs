@@ -186,6 +186,7 @@ public sealed partial class GameNetHost : IDisposable
             }
             ForgetNickReject(peer);
             ForgetPendingAdmin(peer);
+            ForgetUnlinked(peer);
             var left = _session.OnPeerDisconnected(peer, out var name);
             if (name is not null && left is not null)
             {
@@ -733,6 +734,12 @@ public sealed partial class GameNetHost : IDisposable
         // Тот же сокет мог до этого сидеть в скрытом лобби с плохим ником — теперь ник
         // исправлен, и таймер кика не должен сработать по вернувшемуся игроку.
         ForgetNickReject(peer);
+
+        // Привязка Telegram обязательна для игры: нет привязки — теневой лобби,
+        // как у забаненного. Проверка после правил ника: человеку с плохим ником
+        // сначала говорят про ник, а не про Telegram.
+        if (HandleUnlinkedJoin(peer, req))
+            return;
 
         // Адрес катки в JoinResponse получает ТОЛЬКО приглашённый.
         //
