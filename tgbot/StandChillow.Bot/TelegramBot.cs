@@ -104,7 +104,10 @@ public sealed partial class TelegramBot
             Log($"панель пока не отвечает: {ex.Message}");
         }
 
-        await SyncTgLinksAsync(ct);
+        // Сервер могли обновить позже бота: тогда первая заливка не пройдёт,
+        // и без повтора бот так и остался бы для сайта безымянным.
+        if (!await SyncTgLinksAsync(ct))
+            _ = Task.Run(() => RetrySyncTgLinksAsync(ct), ct);
 
         var receiver = new ReceiverOptions
         {
@@ -1290,7 +1293,8 @@ public sealed partial class TelegramBot
     /// Отдать серверу свои привязки и имя бота: у кого привязка уже есть, тому код
     /// из лобби заново вводить не надо, а сайту нужно имя для ссылки t.me/…?start=код.
     /// </summary>
-    private async Task SyncTgLinksAsync(CancellationToken ct)
+    /// <returns><c>true</c> — сервер принял привязки.</returns>
+    private async Task<bool> SyncTgLinksAsync(CancellationToken ct)
     {
         try
         {
@@ -1300,11 +1304,46 @@ public sealed partial class TelegramBot
             var result = await _panel.SyncTgAsync(_botUsername, links, ct);
             Log($"привязки на сервер: было {links.Count}, новых {result.Added}, " +
                 $"всего {result.Total}");
+            return true;
         }
         catch (Exception ex)
         {
             // Сервер мог ещё не подняться — это не повод не запускать бота.
             Log($"не смог залить привязки: {ex.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Догнать сервер, если первая заливка не прошла: пауза растёт до десяти минут.
+    /// </summary>
+    /// <remarks>
+    /// Без этого порядок выкладки «сначала бот, потом сервер» оставлял бота для сайта
+    /// безымянным до ручного рестарта: сайт не знает <c>@username</c> и не может дать
+    /// ссылку <c>t.me/…?start=код</c>.
+    /// </remarks>
+    private async Task RetrySyncTgLinksAsync(CancellationToken ct)
+    {
+        var delay = TimeSpan.FromSeconds(30);
+        while (!ct.IsCancellationRequested)
+        {
+            try
+            {
+                await Task.Delay(delay, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            if (await SyncTgLinksAsync(ct))
+            {
+                Log("привязки залиты повтором — сервер обновился");
+                return;
+            }
+
+            if (delay < TimeSpan.FromMinutes(10))
+                delay += TimeSpan.FromSeconds(30);
         }
     }
 
