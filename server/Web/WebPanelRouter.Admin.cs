@@ -292,7 +292,7 @@ public sealed partial class WebPanelRouter
                 writer.WriteStringValue(permission);
             writer.WriteEndArray();
 
-            var (enabled, minMinutes, maxDays) = _options.BanSettings?.Invoke() ?? (false, 10, 14);
+            var (enabled, minMinutes, maxDays) = _options.BanSettings?.Invoke() ?? (false, 10, 90);
             writer.WriteStartObject("bans");
             writer.WriteBoolean("enabled", enabled);
             writer.WriteNumber("minMinutes", minMinutes);

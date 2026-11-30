@@ -145,7 +145,7 @@ public sealed class BanConfig
     public int MinMinutes { get; set; } = 10;
 
     /// <summary>Максимальный срок бана, дней (14 — как в ТЗ).</summary>
-    public int MaxDays { get; set; } = 14;
+    public int MaxDays { get; set; } = 90;
 
     /// <summary>
     /// Учить новые ники/IP/id при жёстком совпадении: userId или IP. Вход под
@@ -869,7 +869,7 @@ public sealed class ServerConfig
         Admin.Ban.MinMinutes = Check(
             Admin.Ban.MinMinutes, 1, 1440, 10, "admin.ban.minMinutes");
         Admin.Ban.MaxDays = Check(
-            Admin.Ban.MaxDays, 1, 365, 14, "admin.ban.maxDays");
+            Admin.Ban.MaxDays, 1, 365, 90, "admin.ban.maxDays");
         if (Admin.Ban.MaxDays * 1440 < Admin.Ban.MinMinutes)
         {
             var fixedDays = (Admin.Ban.MinMinutes + 1439) / 1440;
@@ -1618,7 +1618,7 @@ public sealed class ServerConfig
       "adminOnly": true,          // false — /ban сможет любой (не советую)
       "file": "banlist.json",    // рядом с config.json; переживает перезапуск
       "minMinutes": 10,
-      "maxDays": 14,
+      "maxDays": 90,
       "bindAliases": true,        // учить новые ключи при жёстком совпадении (userId/IP/аккаунт, не ник)
       "byDevice": true,           // банить по стабильному ключу 2.07-установки (VPN/ник не спасают)
       "notifyEveryone": true,     // всем в лобби: «X забанен на 30м (причина)»
