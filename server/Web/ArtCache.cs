@@ -123,7 +123,7 @@ public sealed class ArtCache : IDisposable
         if (!parsed.AbsolutePath.StartsWith(AllowedPrefix, StringComparison.Ordinal))
             return false;
 
-        var ext = Path.GetExtension(parsed.AbsolutePath).ToLowerInvariant();
+        var ext = Path.GetExtension(NamePartOf(parsed)).ToLowerInvariant();
         if (Array.IndexOf(Extensions, ext) < 0)
             return false;
 
@@ -131,13 +131,26 @@ public sealed class ArtCache : IDisposable
         return true;
     }
 
+    /// <summary>
+    /// Часть адреса с именем файла: у Fandom файл лежит до <c>/revision/…</c>, а хвост
+    /// (<c>/scale-to-width-down/640</c>) расширения не содержит.
+    /// </summary>
+    private static string NamePartOf(Uri uri)
+    {
+        var path = uri.AbsolutePath;
+        var revision = path.IndexOf("/revision/", StringComparison.Ordinal);
+        return revision > 0 ? path[..revision] : path;
+    }
+
     /// <summary>Ключ кэша: SHA-256 адреса. Имя файла не содержит ни пробелов, ни кириллицы.</summary>
     public static string KeyOf(string url) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url))).ToLowerInvariant();
 
-    /// <summary>Тип содержимого по расширению ссылки. Неизвестное — <c>null</c>.</summary>
-    public static string? ContentTypeOf(string path) =>
-        Path.GetExtension(path).ToLowerInvariant() switch
+    /// <summary>Тип содержимого по имени файла в ссылке. Неизвестное — <c>null</c>.</summary>
+    public static string? ContentTypeOf(Uri uri)
+    {
+        var name = NamePartOf(uri);
+        return Path.GetExtension(name).ToLowerInvariant() switch
         {
             ".png" => "image/png",
             ".jpg" or ".jpeg" => "image/jpeg",
@@ -149,6 +162,7 @@ public sealed class ArtCache : IDisposable
             ".svg" => "image/svg+xml",
             _ => null,
         };
+    }
 
     /// <summary>Взять файл с диска. Нет или не читается — <c>false</c>.</summary>
     public bool TryRead(string url, out ArtItem item)
@@ -164,7 +178,7 @@ public sealed class ArtCache : IDisposable
             if (!File.Exists(path))
                 return false;
             var bytes = File.ReadAllBytes(path);
-            var type = ContentTypeOf(uri.AbsolutePath) ?? "application/octet-stream";
+            var type = ContentTypeOf(uri) ?? "application/octet-stream";
             item = new ArtItem(key, type, bytes);
             return true;
         }
@@ -253,7 +267,7 @@ public sealed class ArtCache : IDisposable
 
     private async Task<ArtItem?> GetAsync(Uri uri, string key, CancellationToken ct)
     {
-        var type = ContentTypeOf(uri.AbsolutePath) ?? "application/octet-stream";
+        var type = ContentTypeOf(uri) ?? "application/octet-stream";
 
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
