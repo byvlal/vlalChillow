@@ -28,7 +28,9 @@ public sealed class WebPanelRouterTests
     private WebPanelRouter NewRouter(
         out RoomRegistry rooms,
         Func<RoomDescriptor, string?>? onCreated = null,
-        string basePath = "")
+        string basePath = "",
+        TgLinks? tgLinks = null,
+        bool noTelegramBinding = false)
     {
         rooms = new RoomRegistry();
         return new WebPanelRouter(
@@ -39,6 +41,8 @@ public sealed class WebPanelRouterTests
             {
                 BasePath = basePath,
                 OnRoomCreated = onCreated,
+                TgLinks = tgLinks,
+                TestNoTelegramBinding = () => noTelegramBinding,
 
                 // «В лобби» — те же три игрока, чьи id используют тесты ниже.
                 OnlinePlayers = () => new List<(int Id, string Nick)>
@@ -153,6 +157,49 @@ public sealed class WebPanelRouterTests
 
         Assert.Contains("\"number\":2", Body(second));
         Assert.Contains("\"joinCommand\":\"/join duel #2\"", Body(second));
+    }
+
+    private static TgLinks NewLinks() =>
+        new(Path.Combine(Path.GetTempPath(), "tg-" + Guid.NewGuid().ToString("N") + ".json"));
+
+    /// <summary>Без тестовой фичи привязка обязательна — и отказ тот же, что видит сайт.</summary>
+    [Fact]
+    public void UnlinkedPlayerGetsNeedTg()
+    {
+        var router = NewRouter(out var rooms, tgLinks: NewLinks());
+
+        var response = router.Route(Post("/api/rooms", """{"mode":"2v2"}""", asPlayer: 1000));
+
+        Assert.Equal(403, response.Status);
+        Assert.Contains("need_tg", Body(response));
+        Assert.Equal(0, rooms.Count);
+    }
+
+    [Fact]
+    public void LinkedPlayerCreatesRoomWithoutTheFlag()
+    {
+        var links = NewLinks();
+        Assert.True(links.TryBind(1000, 777_000_111, "тест", out var error), error);
+        var router = NewRouter(out _, tgLinks: links);
+
+        var response = router.Route(Post("/api/rooms", """{"mode":"2v2"}""", asPlayer: 1000));
+
+        Assert.Equal(201, response.Status);
+    }
+
+    /// <summary>
+    /// test.noTelegramBinding: сайт пускает без привязки. Дуэль — потому что фича
+    /// нужна ровно для проверки дуэли, когда бот недоступен.
+    /// </summary>
+    [Fact]
+    public void TestFeature_NoTelegramBinding_CreatesRoomWithoutBinding()
+    {
+        var router = NewRouter(out _, tgLinks: NewLinks(), noTelegramBinding: true);
+
+        var response = router.Route(Post("/api/rooms", """{"mode":"duel"}""", asPlayer: 1000));
+
+        Assert.Equal(201, response.Status);
+        Assert.Contains("\"mode\":\"Duel\"", Body(response));
     }
 
     [Fact]

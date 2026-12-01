@@ -202,7 +202,10 @@ public sealed class WebPanelHost : IDisposable
                 Art = _art,
 
                 // Привязка Telegram: без неё комнату не создать и в игру не попасть.
+                // Тестовая фича test.noTelegramBinding снимает это и на сайте.
                 TgLinks = _tgLinks,
+                TestNoTelegramBinding = () =>
+                    (_host?.CurrentConfig ?? _server).Test.NoTelegramBinding,
                 Bot = _bot,
                 LoginCodeFor = ShadowCodeFor,
 

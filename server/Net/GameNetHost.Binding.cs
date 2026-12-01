@@ -58,6 +58,11 @@ public sealed partial class GameNetHost
     /// <returns><c>true</c> — пир уже обработан, дальше пускать не надо.</returns>
     private bool HandleUnlinkedJoin(NetPeer peer, JoinLobbyRequest req)
     {
+        // Тестовая фича test.noTelegramBinding: привязка выключена — пускаем в игру
+        // как на сервере без бота. Лобби и сайт спрашивают одно и то же правило.
+        if (!TgLinkPolicy.IsRequired(_config.Test.NoTelegramBinding, linksConfigured: TgLinks is not null))
+            return false;
+
         var links = TgLinks;
         var accounts = _accounts;
         if (links is null || accounts is null)
