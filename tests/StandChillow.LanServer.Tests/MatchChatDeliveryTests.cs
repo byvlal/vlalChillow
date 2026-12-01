@@ -19,6 +19,21 @@ public sealed class MatchChatDeliveryTests
         Assert.True(MatchChatDelivery.IsStructuralRpc(MatchSceneManagers.ChatManagerObjectId));
     }
 
+    /// <summary>
+    /// В дуэли ChatManager живёт на id 6 (слот RadarManager, которого в дуэли нет) и тоже
+    /// идёт недропаемым путём. В остальных режимах id 6 — это радар, не чат.
+    /// </summary>
+    [Fact]
+    public void DuelChatManager_RidesTheRadarSlot_AndStaysStructural()
+    {
+        Assert.Equal(MatchSceneManagers.RadarManagerObjectId, MatchSceneManagers.DuelChatManagerObjectId);
+
+        Assert.True(MatchChatDelivery.IsChatRpc(MatchSceneManagers.DuelChatManagerObjectId, duel: true));
+        Assert.True(MatchChatDelivery.IsStructuralRpc(MatchSceneManagers.DuelChatManagerObjectId, duel: true));
+        Assert.False(MatchChatDelivery.IsChatRpc(MatchSceneManagers.RadarManagerObjectId));
+        Assert.False(MatchChatDelivery.IsStructuralRpc(MatchSceneManagers.RadarManagerObjectId));
+    }
+
     /// <summary>#33: plant/defuse/explode тем же опкодом — уже были на недропаемом пути.</summary>
     [Fact]
     public void BombManagerRpc_StaysStructural()
@@ -99,7 +114,7 @@ public sealed class MatchChatDeliveryTests
         Assert.Contains("MatchChatAuthor.PickServerVoice(", host, StringComparison.Ordinal);
         Assert.Contains("MatchChatAuthor.Sign(text)", host, StringComparison.Ordinal);
         // Релей чужого чата: решение о критичности — из той же политики, автор байтом как пришёл.
-        Assert.Contains("MatchChatDelivery.IsStructuralRpc(parsed.ObjectId)", worldObjects, StringComparison.Ordinal);
+        Assert.Contains("MatchChatDelivery.IsStructuralRpc(parsed.ObjectId, duelRpcRoom)", worldObjects, StringComparison.Ordinal);
         Assert.Contains("parsed.RpcId,", worldObjects, StringComparison.Ordinal);
     }
 

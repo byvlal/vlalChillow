@@ -801,11 +801,12 @@ public static class MatchCodec
         string text,
         byte authorActorNr = ChatRpcId,
         byte gaaTarget = 3,
-        short field = 1)
+        short field = 1,
+        short objectId = MatchSceneManagers.ChatManagerObjectId)
     {
         return BuildWorldObjectRpc(
             serverTime,
-            objectId: MatchSceneManagers.ChatManagerObjectId,
+            objectId: objectId,
             rpcId: authorActorNr,
             gaaTarget: gaaTarget,
             field: field,

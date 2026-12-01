@@ -87,9 +87,14 @@ public static class GameModeCatalog
     /// Режимы, которые хост реально уводит в бой. Остальные тоже есть в каталоге
     /// (клиент их показывает), но провод для них не расшифрован — сайт рисует их
     /// приглушёнными и не даёт создать комнату.
+    /// <para>
+    /// <c>Duel</c> разрешён: bootstrap дуэли совпадает с телефоном-хостом
+    /// (каталог дропа 49 id, ChatManager на id 6 — см.
+    /// <see cref="StandChillow.LanServer.Net.Match.MatchSceneManagers.DuelDropCatalogIds"/>).
+    /// </para>
     /// </summary>
     public static readonly HashSet<string> ImplementedModeIds =
-        new(StringComparer.Ordinal) { "Ranked2v2", "Ranked2v2Alt", "RankedDefuse" };
+        new(StringComparer.Ordinal) { "Ranked2v2", "Ranked2v2Alt", "RankedDefuse", "Duel" };
 
     public static bool IsImplemented(string gameModeId) =>
         ImplementedModeIds.Contains(gameModeId);

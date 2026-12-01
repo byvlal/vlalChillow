@@ -253,7 +253,7 @@ public sealed partial class GameMatchHost
             // 20260723_030750_1117 / 20260723_030756_1126). Lobby OpChat never sees these —
             // execute slash commands (/set start, …) via host callback when present.
             // Slash: do NOT fan-out the command text to other peers (private Server feedback).
-            if (parsed.ObjectId == MatchSceneManagers.ChatManagerObjectId
+            if (MatchChatDelivery.IsChatRpc(parsed.ObjectId, IsDuelRoom(st.Room))
                 && TryDecodeChatManagerText(parsed.Payload, out var chatText))
             {
                 var chatActorName = ResolveActorName(st.Room, st.ActorNr);
@@ -491,8 +491,9 @@ public sealed partial class GameMatchHost
             // the client does not draw its own bubble, it waits for this echo — a drop here is
             // a message nobody ever sees (MatchChatDelivery). Everything else stays droppable.
             var isBombManagerRpc = parsed.ObjectId == MatchFlowTestParams.BombManagerObjectId;
-            var isChatManagerRpc = MatchChatDelivery.IsChatRpc(parsed.ObjectId);
-            var n = MatchChatDelivery.IsStructuralRpc(parsed.ObjectId)
+            var duelRpcRoom = IsDuelRoom(st.Room);
+            var isChatManagerRpc = MatchChatDelivery.IsChatRpc(parsed.ObjectId, duelRpcRoom);
+            var n = MatchChatDelivery.IsStructuralRpc(parsed.ObjectId, duelRpcRoom)
                 ? BroadcastInitReadyCritical(
                     st.Room, echo, tag: "match_tx_WorldObjectRpc", except: exceptSender)
                 : BroadcastInitReadyExcept(
