@@ -33,11 +33,14 @@ public sealed partial class TelegramBot
                 var pending = await _panel.GetPendingApprovalsAsync(ct);
                 foreach (var item in pending.Approvals)
                 {
-                    var binding = _store.FindByPlayer(item.PlayerId);
-                    if (binding is null)
+                    // Сервер знает привязку даже тогда, когда база бота её потеряла
+                    // (например, привязка сделана на сайте). Своя база — запасной путь.
+                    var tgId = item.TgId > 0
+                        ? item.TgId
+                        : _store.FindByPlayer(item.PlayerId)?.TelegramId ?? 0;
+                    if (tgId <= 0)
                     {
-                        // Привязка есть на сервере, но не в базе бота: отправлять некуда.
-                        // Не отмечаем — вдруг база восстановится, и владелец получит заявку.
+                        Log($"заявка ID {item.PlayerId}: не знаю Telegram — отправлять некуда");
                         continue;
                     }
 
@@ -54,9 +57,9 @@ public sealed partial class TelegramBot
                             },
                         });
 
-                        await _limiter.WaitAsync(binding.TelegramId, false, ct);
+                        await _limiter.WaitAsync(tgId, false, ct);
                         await _bot.SendMessage(
-                            binding.TelegramId,
+                            tgId,
                             BuildApprovalText(item),
                             replyMarkup: keyboard,
                             cancellationToken: ct);
