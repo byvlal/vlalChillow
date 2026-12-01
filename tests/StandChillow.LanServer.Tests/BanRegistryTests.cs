@@ -592,6 +592,65 @@ public sealed class BanRegistryTests
     }
 
     [Fact]
+    public void TelegramBanFollowsThePersonNotTheAccount()
+    {
+        var registry = NewRegistry();
+        registry.Add(
+            new BanProbe("Ktulxy", "192.168.1.37", TgId: 777_000),
+            TimeSpan.FromMinutes(30),
+            "софт",
+            "влал",
+            Now);
+
+        // Новый аккаунт с тем же Telegram — тот же человек.
+        var same = registry.Inspect(new BanProbe("НовыйНик", "198.51.100.7", TgId: 777_000), Now);
+        Assert.True(same.Banned);
+        Assert.Equal("Telegram", same.MatchedBy);
+
+        // Другой Telegram с другого адреса не наследует чужой бан.
+        Assert.False(registry.Inspect(
+            new BanProbe("Другой", "198.51.100.8", TgId: 777_001), Now).Banned);
+    }
+
+    /// <summary>
+    /// Новый адрес забаненного по Telegram становится ещё одним ключом записи — так
+    /// ловится обход через новый аккаунт. Цена — соседи по NAT, это осознанно.
+    /// </summary>
+    [Fact]
+    public void TelegramMatchRemembersTheNewIp()
+    {
+        var registry = NewRegistry();
+        registry.Add(
+            new BanProbe("Ktulxy", "192.168.1.37", TgId: 777_000),
+            TimeSpan.FromMinutes(30),
+            "софт",
+            "влал",
+            Now);
+
+        var decision = registry.Inspect(
+            new BanProbe("НовыйНик", "198.51.100.7", TgId: 777_000), Now);
+
+        Assert.True(decision.Banned);
+        Assert.Equal("Telegram", decision.MatchedBy);
+        Assert.True(registry.IsIpBanned("198.51.100.7", Now));
+    }
+
+    [Fact]
+    public void TelegramAloneIsEnoughForABan()
+    {
+        var registry = NewRegistry();
+        var record = registry.Add(
+            new BanProbe("", null, TgId: 888_000),
+            TimeSpan.FromMinutes(30),
+            "софт",
+            "влал",
+            Now);
+
+        Assert.Contains(888_000, record.TgIds);
+        Assert.True(registry.Inspect(new BanProbe("", null, TgId: 888_000), Now).Banned);
+    }
+
+    [Fact]
     public void LoadIndexesDevicesFromTheFile()
     {
         var now = DateTime.UtcNow;

@@ -1169,7 +1169,7 @@ public sealed partial class WebPanelRouter
         writer.WriteEndObject();
     }
 
-    private static void WriteAdminPlayer(
+    private void WriteAdminPlayer(
         Utf8JsonWriter writer, AdminPlayerRow row, bool fullPrivacy)
     {
         writer.WriteStartObject();
@@ -1186,6 +1186,9 @@ public sealed partial class WebPanelRouter
             writer.WriteString("created", created.ToString("O"));
         writer.WriteBoolean("admin", row.Admin);
         writer.WriteBoolean("mega", row.Mega);
+        // Админка видит картинку независимо от публичной настройки: это рабочий
+        // инструмент модерации, а не витрина.
+        writer.WriteBoolean("hasAvatar", _options.HasAvatar?.Invoke(row.Id) ?? false);
         if (!string.IsNullOrEmpty(row.Note))
             writer.WriteString("note", row.Note);
         writer.WriteStartArray("ips");

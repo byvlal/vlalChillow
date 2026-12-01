@@ -123,6 +123,13 @@ public sealed partial class TelegramBot
                         "Пришли код из лобби одним сообщением — 6 цифр.");
                     return;
 
+                case "apr":
+                case "den":
+                    await HandleApprovalCallbackAsync(
+                        chat, messageId, parts[0] == "apr",
+                        parts.Length >= 2 ? parts[1] : "", ct);
+                    return;
+
                 case "top":
                     await ShowTopAsync(
                         chat, messageId,

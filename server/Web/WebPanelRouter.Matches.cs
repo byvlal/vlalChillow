@@ -40,6 +40,11 @@ public sealed partial class WebPanelRouter
         var matches = _options.Matches?.ForPlayer(playerId, limit)
                       ?? (IReadOnlyList<MatchHistoryRecord>)Array.Empty<MatchHistoryRecord>();
 
+        // Скрытая статистика закрывает и историю чужих каток: список матчей — это те
+        // же цифры, только по одной строке на матч.
+        if (_options.SiteSettings?.Get(playerId).HideStats == true)
+            matches = Array.Empty<MatchHistoryRecord>();
+
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, JsonText.WriterOptions))
         {
@@ -147,15 +152,20 @@ public sealed partial class WebPanelRouter
                     ? player.Id.ToString(CultureInfo.InvariantCulture)
                     : custom);
             writer.WriteBoolean("admin", _options.IsAdminById?.Invoke(player.Id) ?? false);
+            writer.WriteBoolean("hasAvatar", _options.HasPublicAvatar?.Invoke(player.Id) ?? false);
         }
 
+        // Скрытая статистика оставляет игрока в составе, но обнуляет его цифры:
+        // выкидывать строку значило бы врать о том, кто играл.
+        var hidden = _options.SiteSettings?.Get(player.Id).HideStats == true;
         writer.WriteString("team", player.Team);
-        writer.WriteNumber("kills", player.Kills);
-        writer.WriteNumber("assists", player.Assists);
-        writer.WriteNumber("deaths", player.Deaths);
-        writer.WriteNumber("score", player.Score);
-        writer.WriteNumber("money", player.Money);
+        writer.WriteNumber("kills", hidden ? 0 : player.Kills);
+        writer.WriteNumber("assists", hidden ? 0 : player.Assists);
+        writer.WriteNumber("deaths", hidden ? 0 : player.Deaths);
+        writer.WriteNumber("score", hidden ? 0 : player.Score);
+        writer.WriteNumber("money", hidden ? 0 : player.Money);
         writer.WriteNumber("ping", player.Ping);
         writer.WriteBoolean("left", player.Left);
+        writer.WriteBoolean("statsHidden", hidden);
     }
 }

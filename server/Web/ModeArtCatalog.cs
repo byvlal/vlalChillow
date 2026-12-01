@@ -102,6 +102,16 @@ public static class ModeArtCatalog
         ModeImages.TryGetValue(gameModeId, out var url) ? url : null;
 
     /// <summary>
+    /// Все обложки режимов и карт — для прогрева серверного кэша. Раньше грелись
+    /// только ссылки из HTML, поэтому карты из <c>/api/modes</c> не попадали в кэш.
+    /// </summary>
+    public static IReadOnlyList<string> AllUrls() =>
+        ModeImages.Values
+            .Concat(MapImages.Values)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+    /// <summary>
     /// Обложка карты по имени уровня. <c>Prison 2x2</c> и <c>Prison 2x2 Alt</c>
     /// сводятся к <c>Prison</c>; неизвестная карта — <c>null</c> (страница
     /// оставит градиент).

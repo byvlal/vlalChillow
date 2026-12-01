@@ -42,8 +42,12 @@ public sealed partial class WebPanelRouter
             return ApiError(404, "not_found", "никого с таким ID сервер не помнит");
 
         var snap = _options.Stats?.Get(target.Id);
-        var kills = snap?.Kills ?? 0;
-        var deaths = snap?.Deaths ?? 0;
+        var privacy = _options.SiteSettings?.Get(target.Id)
+                      ?? new SiteSettingsStore.PlayerSettings();
+        // Настройки приватности — только для чужих глаз. Свой профиль и админка
+        // читают цифры напрямую и на них не оглядываются.
+        var kills = privacy.HideStats ? 0 : snap?.Kills ?? 0;
+        var deaths = privacy.HideStats ? 0 : snap?.Deaths ?? 0;
         var kd = deaths > 0
             ? Math.Round((double)kills / deaths, 2)
             : kills > 0 ? (double)kills : 0.0;
@@ -61,7 +65,8 @@ public sealed partial class WebPanelRouter
             writer.WriteString("displayId", target.DisplayId);
             writer.WriteBoolean("admin", target.IsAdmin);
             writer.WriteString("status", target.Status);
-            writer.WriteBoolean("hasAvatar", target.HasAvatar);
+            writer.WriteBoolean("hasAvatar", target.HasAvatar && !privacy.HideAvatar);
+            writer.WriteBoolean("statsHidden", privacy.HideStats);
             writer.WriteBoolean("banned", target.Banned);
             if (target.LastSeenUtc is { } seen)
                 writer.WriteString("lastSeen", seen.ToString("O"));
@@ -74,14 +79,17 @@ public sealed partial class WebPanelRouter
             writer.WriteNumber("kills", kills);
             writer.WriteNumber("deaths", deaths);
             writer.WriteNumber("kd", kd);
-            writer.WriteNumber("seconds", snap?.Seconds ?? 0);
-            writer.WriteNumber("matches", snap?.Matches ?? 0);
+            writer.WriteNumber("seconds", privacy.HideStats ? 0 : snap?.Seconds ?? 0);
+            writer.WriteNumber("matches", privacy.HideStats ? 0 : snap?.Matches ?? 0);
             writer.WriteEndObject();
 
-            // Последние катки — прямо в профиле, без второго запроса.
+            // Последние катки — прямо в профиле, без второго запроса. Скрытая
+            // статистика скрывает и их: иначе цифры утекали бы через историю.
             writer.WriteStartArray("matches");
-            var matches = _options.Matches?.ForPlayer(target.Id, 10)
-                          ?? (IReadOnlyList<MatchHistoryRecord>)Array.Empty<MatchHistoryRecord>();
+            var matches = privacy.HideStats
+                ? (IReadOnlyList<MatchHistoryRecord>)Array.Empty<MatchHistoryRecord>()
+                : _options.Matches?.ForPlayer(target.Id, 10)
+                  ?? (IReadOnlyList<MatchHistoryRecord>)Array.Empty<MatchHistoryRecord>();
             foreach (var match in matches)
                 WriteMatchSummary(writer, match, target.Id);
             writer.WriteEndArray();
@@ -104,6 +112,11 @@ public sealed partial class WebPanelRouter
             return WebResponse.Text("нет аватара", 404);
 
         if (!TryQueryInt(request.Query, "id", out var id) || id <= 0)
+            return WebResponse.Text("нет аватара", 404);
+
+        // Игрок может спрятать аватар от чужих. Свой аватар идёт через /api/avatar,
+        // эта проверка его не трогает.
+        if (_options.SiteSettings?.Get(id).HideAvatar == true)
             return WebResponse.Text("нет аватара", 404);
 
         var bytes = _options.PublicAvatarById(id);

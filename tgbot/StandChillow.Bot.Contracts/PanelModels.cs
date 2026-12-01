@@ -391,6 +391,38 @@ public sealed class TopRow
     [JsonRequired] public int Matches { get; set; }
 }
 
+// ── подтверждение нового IP ─────────────────────────────────────────────────
+
+/// <summary>Ответ <c>GET /api/approvals</c>: заявки, которые пора показать.</summary>
+public sealed class PendingApprovalsResponse
+{
+    [JsonRequired] public string Now { get; set; } = "";
+    [JsonRequired] public List<PendingApprovalInfo> Approvals { get; set; } = new();
+}
+
+public sealed class PendingApprovalInfo
+{
+    [JsonRequired] public string Token { get; set; } = "";
+    [JsonRequired] public int PlayerId { get; set; }
+    [JsonRequired] public string Nick { get; set; } = "";
+    [JsonRequired] public string Ip { get; set; } = "";
+    [JsonRequired] public string Place { get; set; } = "";
+    [JsonRequired] public string Created { get; set; } = "";
+    [JsonRequired] public string Expires { get; set; } = "";
+}
+
+/// <summary>Ответ на «да/нет» по заявке.</summary>
+public sealed class LoginDecisionResponse
+{
+    [JsonRequired] public bool Ok { get; set; }
+    [JsonRequired] public string Status { get; set; } = "";
+    [JsonRequired] public int PlayerId { get; set; }
+    [JsonRequired] public string Nick { get; set; } = "";
+    [JsonRequired] public string Ip { get; set; } = "";
+    [JsonRequired] public string Place { get; set; } = "";
+    [JsonRequired] public string At { get; set; } = "";
+}
+
 // ── служебное ───────────────────────────────────────────────────────────────
 
 public sealed class OkResponse

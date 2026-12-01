@@ -21,8 +21,8 @@ public static class GameModeCatalog
             "Командный бой",
             new[]
             {
-                "Perimeter", "Hanari", "Favelas", "Arena",
-                "Calypso", "Sandyards", "TrainingOutside", "Village",
+                "Asylum", "Pyramid", "Village", "TrainingOutside",
+                "Perimeter", "Hanari", "Favelas", "Arena", "Sandyards",
             },
             new[]
             {

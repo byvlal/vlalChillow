@@ -90,6 +90,8 @@ public sealed partial class WebPanelRouter
             writer.WriteString("nick", room.OwnerNick);
             writer.WriteString("displayId", custom?.Invoke(room.OwnerId) ?? room.OwnerId.ToString());
             writer.WriteBoolean("admin", admin?.Invoke(room.OwnerId) == true);
+            writer.WriteBoolean("hasAvatar",
+                _options.HasPublicAvatar?.Invoke(room.OwnerId) ?? false);
             writer.WriteEndObject();
 
             if (match is not null)
@@ -103,13 +105,17 @@ public sealed partial class WebPanelRouter
                 writer.WriteString("nick", player.Nick);
                 writer.WriteString("displayId", custom?.Invoke(player.Id) ?? player.Id.ToString());
                 writer.WriteBoolean("admin", admin?.Invoke(player.Id) == true);
+                var hidden = _options.SiteSettings?.Get(player.Id).HideStats == true;
+                writer.WriteBoolean("hasAvatar",
+                    _options.HasPublicAvatar?.Invoke(player.Id) ?? false);
                 writer.WriteString("team", player.Team);
-                writer.WriteNumber("kills", player.Kills);
-                writer.WriteNumber("assists", player.Assists);
-                writer.WriteNumber("deaths", player.Deaths);
-                writer.WriteNumber("score", player.Score);
+                writer.WriteNumber("kills", hidden ? 0 : player.Kills);
+                writer.WriteNumber("assists", hidden ? 0 : player.Assists);
+                writer.WriteNumber("deaths", hidden ? 0 : player.Deaths);
+                writer.WriteNumber("score", hidden ? 0 : player.Score);
                 writer.WriteNumber("ping", player.Ping);
                 writer.WriteBoolean("left", player.Left);
+                writer.WriteBoolean("statsHidden", hidden);
                 writer.WriteEndObject();
             }
             writer.WriteEndArray();

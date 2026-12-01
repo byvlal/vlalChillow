@@ -123,7 +123,9 @@ public sealed class SiteSessionTests
     private static (WebPanelRouter Router, SiteSessions Sessions, SiteLoginCodes Codes) NewAuthRouter(
         string basePath = "",
         Func<int, bool>? isBanned = null,
-        Func<int, byte[]?>? avatar = null)
+        Func<int, byte[]?>? avatar = null,
+        TgLinks? tgLinks = null,
+        Func<long, bool>? isTelegramBanned = null)
     {
         var sessions = new SiteSessions();
         var codes = new SiteLoginCodes();
@@ -139,6 +141,8 @@ public sealed class SiteSessionTests
                 CookiePath = WebPanelHost.CookiePathFor(basePath),
                 IsBanned = isBanned,
                 AvatarById = avatar,
+                TgLinks = tgLinks,
+                IsTelegramBanned = isTelegramBanned,
             });
 
         return (router, sessions, codes);
@@ -161,6 +165,91 @@ public sealed class SiteSessionTests
         Assert.Contains("HttpOnly", cookie.Item2);
         Assert.Contains("Path=/", cookie.Item2);
         Assert.Equal(1, sessions.Count);
+    }
+
+    [Fact]
+    public void Auth_BannedTelegramIsRefusedAndNothingIsBound()
+    {
+        var path = Path.Combine(
+            Path.GetTempPath(), "tg-auth-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            var links = new TgLinks(path);
+            var (router, sessions, codes) = NewAuthRouter(
+                tgLinks: links,
+                isTelegramBanned: tg => tg == 777_000);
+            var code = codes.Issue(4242, "влал", DateTime.UtcNow)!;
+
+            var response = router.Route(Post(
+                "/api/auth",
+                $"{{\"code\":\"{code}\",\"tgId\":777000,\"tgName\":\"бан\"}}"));
+
+            Assert.Equal(403, response.Status);
+            Assert.Contains("tg_banned", Body(response));
+            // Сессия уже создана до проверки — она обязана исчезнуть вместе с отказом.
+            Assert.Equal(0, sessions.Count);
+            Assert.False(links.IsLinked(4242));
+        }
+        finally
+        {
+            try { File.Delete(path); } catch { /* тестовый мусор */ }
+        }
+    }
+
+    [Fact]
+    public void Auth_LinksTelegramOnLogin()
+    {
+        var path = Path.Combine(
+            Path.GetTempPath(), "tg-auth-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            var links = new TgLinks(path);
+            var (router, sessions, codes) = NewAuthRouter(tgLinks: links);
+            var code = codes.Issue(4242, "влал", DateTime.UtcNow)!;
+
+            var response = router.Route(Post(
+                "/api/auth",
+                $"{{\"code\":\"{code}\",\"tgId\":777001,\"tgName\":\"влал\"}}"));
+
+            Assert.Equal(200, response.Status);
+            Assert.Equal(1, sessions.Count);
+            Assert.True(links.IsLinked(4242));
+            Assert.Equal(777_001, links.Of(4242)!.TgId);
+            Assert.Equal(4242, links.PlayerOf(777_001));
+        }
+        finally
+        {
+            try { File.Delete(path); } catch { /* тестовый мусор */ }
+        }
+    }
+
+    [Fact]
+    public void Auth_TelegramOfAnotherAccountIsRefused()
+    {
+        var path = Path.Combine(
+            Path.GetTempPath(), "tg-auth-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            var links = new TgLinks(path);
+            Assert.True(links.TryBind(4242, 777_001, "влал", out var bindError), bindError);
+
+            var (router, sessions, codes) = NewAuthRouter(tgLinks: links);
+            var code = codes.Issue(5555, "новый", DateTime.UtcNow)!;
+
+            var response = router.Route(Post(
+                "/api/auth",
+                $"{{\"code\":\"{code}\",\"tgId\":777001,\"tgName\":\"влал\"}}"));
+
+            Assert.Equal(409, response.Status);
+            Assert.Contains("tg_taken", Body(response));
+            Assert.Equal(0, sessions.Count);
+            Assert.Equal(4242, links.PlayerOf(777_001));
+            Assert.False(links.IsLinked(5555));
+        }
+        finally
+        {
+            try { File.Delete(path); } catch { /* тестовый мусор */ }
+        }
     }
 
     [Fact]

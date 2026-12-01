@@ -2984,6 +2984,55 @@ img.so-pubav{object-fit:cover;}
 .so-set-kv__v{color:var(--so-text);text-align:right;word-break:break-word;min-width:0}
 .so-set-kv__v--ok{color:#6fd08c}
 .so-set-kv__v--bad{color:#e08a7a}
+.so-set-toggles{display:grid;gap:14px;margin-top:16px}
+.so-set-state{min-height:18px;margin:12px 0 0;font-size:12px;line-height:1.45;color:var(--so-muted)}
+.so-set-state--ok{color:#6fd08c}
+.so-set-state--bad{color:#e08a7a}
+.so-set-mini{
+  font-family:var(--so-font);font-size:11px;letter-spacing:.04em;color:var(--so-muted);
+  background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;
+  text-underline-offset:2px;
+}
+.so-set-mini:hover{color:var(--so-red)}
+.so-set-trusted{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  font-size:13px;line-height:1.4;padding-bottom:9px;
+  border-bottom:1px solid rgba(120,150,175,.14)}
+.so-set-trusted:last-child{border-bottom:0;padding-bottom:0}
+.so-set-trusted__ip{color:var(--so-text);word-break:break-all}
+.so-set-trusted__when{display:block;margin-top:3px;font-size:11px;color:var(--so-muted)}
+.so-set-hist{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;
+  font-size:12.5px;line-height:1.4;padding-bottom:9px;
+  border-bottom:1px solid rgba(120,150,175,.14)}
+.so-set-hist:last-child{border-bottom:0;padding-bottom:0}
+.so-set-hist__ip{color:var(--so-text);word-break:break-all}
+.so-set-hist__meta{color:var(--so-muted);text-align:right;white-space:nowrap}
+.so-set-hist__res--ok{color:#6fd08c}
+.so-set-hist__res--bad{color:#e08a7a}
+
+/* ── аватары: картинка или нейтральный силуэт, без букв ── */
+.so-av{
+  width:30px;height:30px;flex:0 0 auto;border-radius:50%;object-fit:cover;
+  background-color:#14263a;border:1px solid var(--so-line-strong);
+}
+.so-ol__av{width:28px;height:28px;border-radius:50%;margin-right:1px;
+  border:1px solid var(--so-line-strong);background-color:#14263a;object-fit:cover;flex:0 0 auto}
+.so-lb__who{display:flex;align-items:center;gap:11px}
+.so-lb__meta{min-width:0}
+.so-lb__av{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:0 0 auto;
+  border:1px solid var(--so-line-strong);background-color:#14263a}
+img.so-acc__av,img.so-ms__av,img.so-repfound__av,img.so-admcard__av,
+img.so-ol__av,img.so-lb__av,img.so-admpreview__av{object-fit:cover}
+.so-ph{
+  background-color:#14263a;
+  background-image:
+    radial-gradient(circle at 50% 35%, #71879c 0 17%, rgba(0,0,0,0) 18%),
+    radial-gradient(ellipse 48% 36% at 50% 104%, #71879c 0 99%, rgba(0,0,0,0) 100%);
+  background-repeat:no-repeat;
+}
+@media(max-width:760px){
+  .so-lb__av{width:34px;height:34px}
+  .so-lb__who{gap:9px}
+}
 </style>
 </head>
 <body>
@@ -3826,7 +3875,7 @@ img.so-pubav{object-fit:cover;}
     <div id="pf-when-auth" hidden>
       <div class="so-pfwho">
         <img class="so-acc__av so-acc__av--big" id="pf-avatar" alt="аватар" width="88" height="88" hidden>
-        <div class="so-acc__fb so-acc__fb--big" id="pf-avatar-fb" hidden>?</div>
+        <div class="so-acc__fb so-acc__fb--big so-ph" id="pf-avatar-fb" hidden></div>
         <div style="min-width:0">
           <div class="so-acc__n so-acc__n--big" id="pf-nick">—</div>
           <div class="so-acc__i" id="pf-id">ID —</div>
@@ -3957,8 +4006,8 @@ img.so-pubav{object-fit:cover;}
       <div class="so-pagehero__body">
         <span class="so-pagehero__k">Личные настройки</span>
         <h1 class="so-playhead__h">НАСТРОЙКИ <em>САЙТА</em></h1>
-        <p class="so-pagehero__d">Оформление, музыка и аккаунт. Выбор хранится в этом браузере
-           и никуда не отправляется.</p>
+        <p class="so-pagehero__d">Оформление, музыка, приватность и уведомления. Часть
+           настроек живёт на сервере и переживает смену телефона.</p>
       </div>
     </section>
 
@@ -3993,7 +4042,7 @@ img.so-pubav{object-fit:cover;}
           <div class="so-card" id="set-acc-in" hidden>
             <div class="so-acc so-set-acc">
               <img class="so-acc__av" id="set-avatar" alt="аватар" width="54" height="54" hidden>
-              <div class="so-acc__fb" id="set-avatar-fb" hidden>?</div>
+              <div class="so-acc__fb so-ph" id="set-avatar-fb" hidden></div>
               <div style="min-width:0">
                 <div class="so-acc__n" id="set-nick">—</div>
                 <div class="so-acc__i" id="set-id">ID —</div>
@@ -4010,6 +4059,30 @@ img.so-pubav{object-fit:cover;}
             <p style="margin-top:16px">
               <a class="so-btn so-btn--sm" id="set-tg-btn" href="#" hidden>ПРИВЯЗАТЬ В БОТЕ</a>
             </p>
+          </div>
+
+          <div class="so-card" id="set-priv-card" style="margin-top:14px" hidden>
+            <div class="so-card__t">ПРИВАТНОСТЬ</div>
+            <p class="so-card__d" style="margin-top:10px">Кто видит тебя в списках и что
+               показывать в профиле. Настройки хранятся на сервере вместе с аккаунтом.</p>
+            <div class="so-set-toggles">
+              <label class="so-switch" for="set-priv-online">
+                <input type="checkbox" id="set-priv-online" data-priv="hideOnline">
+                <span class="so-switch__track" aria-hidden="true"><i></i></span>
+                <span class="so-switch__t">Скрыть онлайн<small>не показывать в «кто в сети»</small></span>
+              </label>
+              <label class="so-switch" for="set-priv-stats">
+                <input type="checkbox" id="set-priv-stats" data-priv="hideStats">
+                <span class="so-switch__track" aria-hidden="true"><i></i></span>
+                <span class="so-switch__t">Скрыть статистику<small>профиль, топ и история матчей</small></span>
+              </label>
+              <label class="so-switch" for="set-priv-avatar">
+                <input type="checkbox" id="set-priv-avatar" data-priv="hideAvatar">
+                <span class="so-switch__track" aria-hidden="true"><i></i></span>
+                <span class="so-switch__t">Скрыть аватар<small>вместо фото — силуэт</small></span>
+              </label>
+            </div>
+            <p class="so-set-state" id="set-priv-state"></p>
           </div>
 
           <div class="so-card" id="set-acc-out">
@@ -4074,6 +4147,36 @@ img.so-pubav{object-fit:cover;}
                       id="set-sec-logout" hidden>ВЫЙТИ</button>
             </p>
           </div>
+
+          <div class="so-card" id="set-sec-main" style="margin-top:14px" hidden>
+            <div class="so-card__t">ЭТОТ ВХОД</div>
+            <div class="so-set-kv" id="set-sec-now"></div>
+          </div>
+
+          <div class="so-card" id="set-sec-trusted-card" style="margin-top:14px" hidden>
+            <div class="so-card__t">ДОВЕРЕННЫЕ IP</div>
+            <p class="so-card__d" style="margin-top:10px">С этих адресов можно менять
+               настройки без подтверждения. Новый адрес сначала спрашивает «да/нет» в
+               Telegram. Забытый адрес снова станет новым.</p>
+            <div class="so-set-kv" id="set-sec-trusted"></div>
+          </div>
+
+          <div class="so-card" id="set-sec-history-card" style="margin-top:14px" hidden>
+            <div class="so-card__t">ИСТОРИЯ ВХОДОВ</div>
+            <p class="so-card__d" style="margin-top:10px">Последние попытки входа в игру
+               и на сайт. Время — UTC+7.</p>
+            <div class="so-set-kv" id="set-sec-history"></div>
+          </div>
+
+          <div class="so-card" id="set-sec-sessions-card" style="margin-top:14px" hidden>
+            <div class="so-card__t">СЕССИИ</div>
+            <p class="so-card__d" style="margin-top:10px" id="set-sec-sessions">—</p>
+            <p style="margin-top:16px">
+              <button class="so-btn so-btn--sm so-btn--no" type="button"
+                      id="set-sec-logout-others">ВЫЙТИ НА ДРУГИХ УСТРОЙСТВАХ</button>
+            </p>
+            <p class="so-set-state" id="set-sec-sessions-state"></p>
+          </div>
         </section>
 
         <!-- ── УВЕДОМЛЕНИЯ ── -->
@@ -4091,6 +4194,30 @@ img.so-pubav{object-fit:cover;}
             </label>
           </div>
           <p class="so-set-src" id="set-notify-state">Проверяю разрешение…</p>
+
+          <div class="so-card" id="set-srvnotify-card" style="margin-top:14px" hidden>
+            <div class="so-card__t">С СЕРВЕРА</div>
+            <p class="so-card__d" style="margin-top:10px">Эти переключатели хранятся в
+               аккаунте: на другом телефоне они включатся сами.</p>
+            <div class="so-set-toggles">
+              <label class="so-switch" for="set-notify-start">
+                <input type="checkbox" id="set-notify-start" data-notify="roomStart">
+                <span class="so-switch__track" aria-hidden="true"><i></i></span>
+                <span class="so-switch__t">Катка началась<small>твоя комната перешла в игру</small></span>
+              </label>
+              <label class="so-switch" for="set-notify-full">
+                <input type="checkbox" id="set-notify-full" data-notify="roomFull">
+                <span class="so-switch__track" aria-hidden="true"><i></i></span>
+                <span class="so-switch__t">Комната заполнилась<small>свободных мест не осталось</small></span>
+              </label>
+              <label class="so-switch" for="set-notify-reports">
+                <input type="checkbox" id="set-notify-reports" data-notify="reports">
+                <span class="so-switch__track" aria-hidden="true"><i></i></span>
+                <span class="so-switch__t">Жалобы<small>админ разобрал твою жалобу</small></span>
+              </label>
+            </div>
+            <p class="so-set-state" id="set-srvnotify-state"></p>
+          </div>
         </section>
 
         <!-- ── ДАННЫЕ ── -->
@@ -4098,15 +4225,17 @@ img.so-pubav{object-fit:cover;}
           <div class="so-conshead">
             <div>
               <div class="so-card__t">ДАННЫЕ</div>
-              <p class="so-card__d">Что этот браузер помнит о тебе. Всё хранится на телефоне:
-                 на сервер уходит только вход и игровые запросы.</p>
+              <p class="so-card__d">Оформление остаётся в этом браузере, а приватность,
+                 уведомления и история входов — на сервере, вместе с аккаунтом.</p>
             </div>
           </div>
           <div class="so-card">
             <div class="so-set-kv" id="set-data-kv"></div>
             <p style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
               <button class="so-btn so-btn--sm so-btn--ghost" type="button"
-                      id="set-data-export">СКАЧАТЬ НАСТРОЙКИ</button>
+                      id="set-data-export">СКАЧАТЬ ЛОКАЛЬНЫЕ</button>
+              <button class="so-btn so-btn--sm so-btn--ghost" type="button"
+                      id="set-data-server" hidden>СКАЧАТЬ ДАННЫЕ С СЕРВЕРА</button>
               <button class="so-btn so-btn--sm so-btn--no" type="button"
                       id="set-data-reset">СБРОСИТЬ</button>
             </p>
@@ -4127,8 +4256,11 @@ img.so-pubav{object-fit:cover;}
             <p style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
               <button class="so-btn so-btn--sm" type="button" id="set-diag-ping">ПРОВЕРИТЬ СВЯЗЬ</button>
               <button class="so-btn so-btn--sm so-btn--ghost" type="button"
+                      id="set-diag-info">СВЕДЕНИЯ О СЕРВЕРЕ</button>
+              <button class="so-btn so-btn--sm so-btn--ghost" type="button"
                       id="set-diag-copy">СКОПИРОВАТЬ ОТЧЁТ</button>
             </p>
+            <div class="so-set-kv" id="set-diag-server" hidden></div>
           </div>
         </section>
 
@@ -4206,7 +4338,7 @@ img.so-pubav{object-fit:cover;}
     <div id="adm-panel" hidden>
       <div class="so-admwho">
         <img class="so-acc__av so-acc__av--adm" id="adm-avatar" alt="аватар" width="48" height="48" hidden>
-        <div class="so-acc__fb so-acc__fb--adm" id="adm-avatar-fb" hidden>?</div>
+        <div class="so-acc__fb so-acc__fb--adm so-ph" id="adm-avatar-fb" hidden></div>
         <div class="so-admwho__meta">
           <div class="so-acc__n" id="adm-nick">—</div>
           <div class="so-acc__i" id="adm-id">ID —</div>
@@ -4844,7 +4976,7 @@ img.so-pubav{object-fit:cover;}
     <div id="pv-main" hidden>
       <div class="so-pubwho">
         <img class="so-pubav" id="pv-avatar" alt="аватар" width="88" height="88" hidden>
-        <div class="so-pubav" id="pv-av" aria-hidden="true">?</div>
+        <div class="so-pubav so-ph" id="pv-av" aria-hidden="true"></div>
         <div class="so-pubmeta">
           <div class="so-acc__n so-acc__n--big" id="pv-nick">—</div>
           <div class="so-acc__i" id="pv-id">ID —</div>
@@ -5003,7 +5135,7 @@ img.so-pubav{object-fit:cover;}
     <div id="side-acc" hidden>
       <div class="so-acc">
         <img class="so-acc__av" id="side-avatar" alt="аватар" width="54" height="54" hidden>
-        <div class="so-acc__fb" id="side-avatar-fb" hidden>?</div>
+        <div class="so-acc__fb so-ph" id="side-avatar-fb" hidden></div>
         <div style="min-width:0">
           <div class="so-acc__n" id="side-nick">—</div>
           <div class="so-acc__i" id="side-id">ID —</div>
@@ -5429,29 +5561,44 @@ function setAvatar(imgId, fbId){
   setAvatarUrl(imgId, fbId, 'api/avatar', me.nick, me.id);
 }
 
-/* Картинка с запасной буквой. url пустой — сразу буква, без запроса в 404.
+/* Картинка или нейтральный силуэт. url пустой — сразу силуэт, без запроса в 404.
    v — версия в query: после смены аватара браузер не покажет старую из кэша. */
 function setAvatarUrl(imgId, fbId, url, nick, v){
   var img = $(imgId), fallback = $(fbId);
   if (!img || !fallback) return;
 
-  var letter = nick && nick.length ? String(nick).charAt(0) : '?';
+  fallback.classList.add('so-ph');
+  fallback.textContent = '';
   if (!url){
     img.hidden = true;
     fallback.hidden = false;
-    fallback.textContent = letter;
     return;
   }
 
   img.onerror = function(){
     img.hidden = true;
     fallback.hidden = false;
-    fallback.textContent = letter;
   };
   img.src = url + (url.indexOf('?') >= 0 ? '&' : '?') +
     'v=' + encodeURIComponent(String(v || ''));
   img.hidden = false;
   fallback.hidden = true;
+}
+
+/* Аватар для списков: картинка из публичного кэша и силуэт-заглушка рядом.
+   onerror прячет картинку и показывает силуэт — буквы не используем нигде. */
+function avatarHtml(id, hasAvatar, cls){
+  return avatarHtmlUrl(id, hasAvatar, cls, 'api/player/avatar?id=');
+}
+
+function avatarHtmlUrl(id, hasAvatar, cls, urlPrefix){
+  var name = cls || 'so-av';
+  var ph = '<span class="' + name + ' so-ph" aria-hidden="true"' +
+    (hasAvatar && id ? ' hidden' : '') + '></span>';
+  if (!id || !hasAvatar) return ph;
+  return '<img class="' + name + '" src="' + (urlPrefix || 'api/player/avatar?id=') +
+    encodeURIComponent(String(id)) + '" alt="" loading="lazy" decoding="async" ' +
+    'onerror="this.hidden=true;this.nextElementSibling.hidden=false">' + ph;
 }
 
 /* Один вход — страница профиля, панель справа и гейт на #/play. */
@@ -6165,12 +6312,20 @@ function renderSettingsAccount(){
     setAvatar('set-avatar', 'set-avatar-fb');
   }
 
+  var priv = $('set-priv-card');
+  if (priv) priv.hidden = !me;
+
   renderTgState();
+  loadServerSettings();
+  renderPrivacy();
+  renderServerNotify();
+  loadSecurity();
 }
 
 /* Привязка Telegram: одно место правды для «Аккаунта» и «Безопасности». */
 function tgLinked(){ return !!(me && me.tg && me.tg.linked); }
 function tgUrl(){ return (me && me.tg && me.tg.url) || ''; }
+function tgCode(){ return (me && me.tg && me.tg.code) || ''; }
 
 function tgLine(){
   if (!me) return 'Войди по коду из лобби — после входа здесь будет состояние привязки.';
@@ -6190,13 +6345,23 @@ function renderTgState(){
   if (sec) sec.textContent = tgLine();
 
   var url = tgUrl();
-  var needButton = !!me && !tgLinked() && !!url;
+  var needButton = !!me && !tgLinked();
 
   [['set-tg-btn', needButton], ['set-sec-tg-btn', needButton]].forEach(function(pair){
     var a = $(pair[0]);
     if (!a) return;
     a.hidden = !pair[1];
-    if (pair[1]) a.href = url;
+    if (!pair[1]) return;
+    a.href = url || '#';
+    if (url) a.target = '_blank';
+    else a.removeAttribute('target');
+    /* Бот ещё не отметился — ссылки t.me нет, но кнопка не должна исчезать:
+       открываем ту же памятку с кодом, что и отказ при создании комнаты. */
+    a.onclick = function(ev){
+      if (tgUrl()) return;
+      ev.preventDefault();
+      showNeedTg({ tgCode: tgCode(), tgUrl: '' });
+    };
   });
 
   var out = $('set-sec-logout');
@@ -6232,9 +6397,365 @@ function shortDate(iso){
   return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
 }
 
+/* ── серверные настройки: приватность и уведомления ──
+   Читать можно с любого IP, менять — только с привязанным Telegram и доверенного
+   адреса. Новый адрес возвращает 403 new_ip: показываем окно и ждём «да» в боте. */
+var serverSettings = null;
+var serverSettingsFor = 0;
+var securityInfo = null;
+var securityFor = 0;
+var pendingSettingsAction = null;
+var lastServerDiag = null;
+
+function loadServerSettings(){
+  if (!me){
+    serverSettings = null;
+    serverSettingsFor = 0;
+    return;
+  }
+  if (serverSettingsFor === me.id || serverSettingsFor === -me.id) return;
+
+  serverSettingsFor = -me.id;
+  api('GET', 'api/settings').then(function(res){
+    if (!me || serverSettingsFor !== -me.id) return;
+    if (res.ok && res.data && res.data.settings){
+      serverSettings = res.data.settings;
+      serverSettingsFor = me.id;
+    } else {
+      serverSettingsFor = 0;
+    }
+    renderPrivacy();
+    renderServerNotify();
+  }).catch(function(){
+    if (serverSettingsFor === -me.id) serverSettingsFor = 0;
+  });
+}
+
+function privacyValue(key){
+  return !!(serverSettings && serverSettings.privacy && serverSettings.privacy[key]);
+}
+
+function renderPrivacy(){
+  var card = $('set-priv-card');
+  if (card) card.hidden = !me;
+
+  var pairs = [
+    ['set-priv-online', 'hideOnline'],
+    ['set-priv-stats', 'hideStats'],
+    ['set-priv-avatar', 'hideAvatar']
+  ];
+  pairs.forEach(function(pair){
+    var box = $(pair[0]);
+    if (box) box.checked = privacyValue(pair[1]);
+  });
+
+  var state = $('set-priv-state');
+  if (state && !me) state.textContent = '';
+}
+
+function settingsState(text, kind){
+  var el = $('set-priv-state');
+  if (!el) return;
+  el.textContent = text || '';
+  el.className = 'so-set-state' + (kind ? ' so-set-state--' + kind : '');
+}
+
+function applyServerPatch(patch, retry, stateEl, okText){
+  var state = $(stateEl);
+  if (state){ state.textContent = 'сохраняю…'; state.className = 'so-set-state'; }
+
+  api('POST', 'api/settings', patch).then(function(res){
+    if (res.ok && res.data && res.data.settings){
+      serverSettings = res.data.settings;
+      serverSettingsFor = me ? me.id : 0;
+      renderPrivacy();
+      renderServerNotify();
+      if (state){
+        state.textContent = okText || 'сохранено';
+        state.className = 'so-set-state so-set-state--ok';
+      }
+      return;
+    }
+    settingsRefusal(res, retry, stateEl);
+  }).catch(function(){
+    if (state){
+      state.textContent = 'сервер не ответил — попробуй ещё раз';
+      state.className = 'so-set-state so-set-state--bad';
+    }
+  });
+}
+
+function settingsRefusal(res, retry, stateEl){
+  var state = $(stateEl);
+  var data = res && res.data ? res.data : null;
+  var code = data && data.code ? data.code : '';
+
+  if (code === 'new_ip'){
+    showNewIp(data, retry);
+    if (state){
+      state.textContent = 'нужно подтверждение в Telegram';
+      state.className = 'so-set-state so-set-state--bad';
+    }
+    return;
+  }
+
+  if (code === 'tg_required'){
+    if (state){
+      state.textContent = 'сначала привяжи Telegram — без него менять настройки нельзя';
+      state.className = 'so-set-state so-set-state--bad';
+    }
+    var stateBox = $('set-tg-state');
+    if (stateBox) stateBox.textContent = tgLine();
+    return;
+  }
+
+  if (state){
+    state.textContent = (data && data.message) || 'не сохранилось';
+    state.className = 'so-set-state so-set-state--bad';
+  }
+}
+
+function setPrivacy(key, on){
+  var patch = { privacy: {} };
+  patch.privacy[key] = !!on;
+  applyServerPatch(patch, function(){ setPrivacy(key, on); }, 'set-priv-state',
+    on ? 'скрыто' : 'снова видно');
+}
+
+function renderServerNotify(){
+  var card = $('set-srvnotify-card');
+  if (card) card.hidden = !me;
+
+  [['set-notify-start', 'roomStart'], ['set-notify-full', 'roomFull'],
+   ['set-notify-reports', 'reports']].forEach(function(pair){
+    var box = $(pair[0]);
+    if (box) box.checked = notifySetting(pair[1]);
+  });
+}
+
+function notifySetting(key){
+  if (!serverSettings || !serverSettings.notifications) return true;
+  return serverSettings.notifications[key] !== false;
+}
+
+function setServerNotify(key, on){
+  var patch = { notifications: {} };
+  patch.notifications[key] = !!on;
+  applyServerPatch(patch, function(){ setServerNotify(key, on); }, 'set-srvnotify-state',
+    on ? 'включено' : 'выключено');
+}
+
+function showNewIp(data, retry){
+  pendingSettingsAction = retry || null;
+  var box = $('new-ip');
+  if (!box) return;
+
+  var kv = $('new-ip-kv');
+  if (kv){
+    kv.innerHTML = [
+      kvRow('IP', (data && data.ip) || '—', ''),
+      kvRow('Где', (data && data.place) === 'site' ? 'сайт' : 'игра', ''),
+      kvRow('Создана', (data && data.created) || '—', ''),
+      kvRow('Действует до', (data && data.expires) || '—', '')
+    ].join('');
+  }
+
+  var hint = $('new-ip-state');
+  if (hint) hint.textContent = 'Жду подтверждения в Telegram…';
+  box.hidden = false;
+}
+
+function hideNewIp(){
+  var box = $('new-ip');
+  if (box) box.hidden = true;
+  pendingSettingsAction = null;
+}
+
+function retryPendingSettings(){
+  var action = pendingSettingsAction;
+  hideNewIp();
+  if (action) action();
+}
+
+/* ── безопасность: доверенные адреса, история, сессии ── */
+function loadSecurity(force){
+  if (!me){
+    securityInfo = null;
+    securityFor = 0;
+    renderSecurity();
+    return;
+  }
+  if (!force && (securityFor === me.id || securityFor === -me.id)) return;
+
+  securityFor = -me.id;
+  api('GET', 'api/security').then(function(res){
+    if (!me || securityFor !== -me.id) return;
+    if (res.ok && res.data && res.data.ok){
+      securityInfo = res.data;
+      securityFor = me.id;
+    } else {
+      securityFor = 0;
+    }
+    renderSecurity();
+  }).catch(function(){
+    if (securityFor === -me.id) securityFor = 0;
+    renderSecurity();
+  });
+}
+
+function renderSecurity(){
+  var logged = !!me;
+  ['set-sec-main', 'set-sec-trusted-card', 'set-sec-history-card', 'set-sec-sessions-card']
+    .forEach(function(id){
+      var el = $(id);
+      if (el) el.hidden = !logged;
+    });
+
+  var info = securityInfo;
+  var now = $('set-sec-now');
+  if (now){
+    if (!info){
+      now.innerHTML = kvRow('Состояние', me ? 'загружаю…' : 'не вошёл', me ? '' : 'bad');
+    } else {
+      now.innerHTML = [
+        kvRow('Текущий IP', info.currentIp || '—', ''),
+        kvRow('Доверенный', info.currentTrusted ? 'да' : 'нет',
+          info.currentTrusted ? 'ok' : 'bad'),
+        kvRow('Живых сессий', String(info.sessions || 0), ''),
+        kvRow('Telegram', info.tg && info.tg.linked ? 'привязан' : 'не привязан',
+          info.tg && info.tg.linked ? 'ok' : 'bad')
+      ].join('');
+    }
+  }
+
+  var trust = $('set-sec-trusted');
+  if (trust){
+    if (!info){
+      trust.innerHTML = '<p class="so-set-state">нет данных</p>';
+    } else if (!info.trusted || !info.trusted.length){
+      trust.innerHTML = '<p class="so-set-state">Пока пусто: первый подтверждённый адрес появится здесь.</p>';
+    } else {
+      trust.innerHTML = info.trusted.map(function(item){
+        return '<div class="so-set-trusted">' +
+          '<span><span class="so-set-trusted__ip">' + escHtml(item.ip || '—') + '</span>' +
+            '<span class="so-set-trusted__when">с ' + escHtml(item.since || '—') + '</span></span>' +
+          '<button class="so-set-mini" type="button" data-forget-ip="' +
+            escHtml(item.ip || '') + '">забыть</button>' +
+        '</div>';
+      }).join('');
+    }
+  }
+
+  var hist = $('set-sec-history');
+  if (hist){
+    if (!info){
+      hist.innerHTML = '<p class="so-set-state">нет данных</p>';
+    } else if (!info.history || !info.history.length){
+      hist.innerHTML = '<p class="so-set-state">Записей пока нет.</p>';
+    } else {
+      hist.innerHTML = info.history.slice(0, 15).map(function(item){
+        var ok = item.result === 'ok';
+        var place = item.place === 'site' ? 'сайт' : 'игра';
+        return '<div class="so-set-hist">' +
+          '<span><span class="so-set-hist__ip">' + escHtml(item.ip || '—') + '</span>' +
+            ' · ' + escHtml(place) + '</span>' +
+          '<span class="so-set-hist__meta"><b class="so-set-hist__res ' +
+            (ok ? 'so-set-hist__res--ok' : 'so-set-hist__res--bad') + '">' +
+            escHtml(ok ? 'вход' : (item.result || 'отказ')) + '</b><br>' +
+            escHtml(item.at || '—') + '</span>' +
+        '</div>';
+      }).join('');
+    }
+  }
+
+  var sessions = $('set-sec-sessions');
+  if (sessions){
+    sessions.textContent = info
+      ? ('Сейчас открыто: ' + (info.sessions || 0) + '. Выход завершит все остальные.')
+      : '—';
+  }
+}
+
+function postSecurity(path, body, retry, stateId, okText){
+  var state = $(stateId);
+  if (state){ state.textContent = 'выполняю…'; state.className = 'so-set-state'; }
+
+  api('POST', path, body).then(function(res){
+    if (res.ok && res.data && res.data.ok){
+      if (state){
+        state.textContent = okText || 'готово';
+        state.className = 'so-set-state so-set-state--ok';
+      }
+      securityFor = 0;
+      loadSecurity();
+      return;
+    }
+    settingsRefusal(res, retry, stateId);
+  }).catch(function(){
+    if (state){
+      state.textContent = 'сервер не ответил — попробуй ещё раз';
+      state.className = 'so-set-state so-set-state--bad';
+    }
+  });
+}
+
+function forgetTrustedIp(ip){
+  postSecurity('api/security/trusted/forget', { ip: ip },
+    function(){ forgetTrustedIp(ip); }, 'set-sec-trusted',
+    'адрес забыт');
+}
+
+function logoutOtherSessions(){
+  if (!window.confirm('Завершить вход на всех устройствах, кроме этого?')) return;
+  postSecurity('api/security/logout-others', {},
+    logoutOtherSessions, 'set-sec-sessions-state',
+    'другие сессии завершены');
+}
+
+function downloadServerData(){
+  if (!me) return;
+  var a = document.createElement('a');
+  a.href = 'api/export';
+  a.download = 'vlalchillow-' + me.id + '.json';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ a.remove(); }, 1000);
+}
+
+function loadServerDiag(){
+  var box = $('set-diag-server');
+  if (box){ box.hidden = false; box.innerHTML = '<p class="so-set-state">запрашиваю…</p>'; }
+
+  api('GET', 'api/diagnostics').then(function(res){
+    if (!res.ok || !res.data || !res.data.ok){
+      if (box) box.innerHTML = '<p class="so-set-state so-set-state--bad">сервер не ответил</p>';
+      return;
+    }
+    lastServerDiag = res.data;
+    if (box){
+      box.innerHTML = [
+        kvRow('Версия', res.data.version || '—', ''),
+        kvRow('Аптайм', topTime(res.data.uptimeSec || 0), ''),
+        kvRow('Игроков в лобби', String(res.data.onlineLobby || 0), ''),
+        kvRow('Комнат', String(res.data.rooms || 0) + ' / ' + String(res.data.roomsMax || 0), ''),
+        kvRow('Картинок в кэше', String(res.data.artFiles || 0), ''),
+        kvRow('Настроек сохранено', String(res.data.settingsPlayers || 0), ''),
+        kvRow('Настройки пишутся', res.data.settingsWritable ? 'да' : 'только чтение',
+          res.data.settingsWritable ? 'ok' : 'bad'),
+        kvRow('Время сервера', shortDate(res.data.serverUtc || ''), '')
+      ].join('');
+    }
+    renderDiag();
+  }).catch(function(){
+    if (box) box.innerHTML = '<p class="so-set-state so-set-state--bad">сервер не ответил</p>';
+  });
+}
+
+
 /* ── уведомления ── */
 var NOTIFY_KEY = 'vlalchillow.notify';
 var lastRoomState = null;
+var lastRoomFull = null;
 
 function notifySupported(){ return typeof window.Notification !== 'undefined'; }
 function notifyWanted(){ return storageGet(NOTIFY_KEY) === '1'; }
@@ -6288,14 +6809,29 @@ function maybeNotifyRoom(){
   var mine = null;
   for (var i = 0; i < rooms.length; i++) if (rooms[i].isMine) mine = rooms[i];
 
-  if (!mine){ lastRoomState = null; return; }
+  if (!mine){ lastRoomState = null; lastRoomFull = null; return; }
+
+  var full = (mine.players || 0) >= (mine.maxPlayers || 0) && (mine.maxPlayers || 0) > 0;
+  if (full && lastRoomFull !== mine.n){
+    lastRoomFull = mine.n;
+    if (notifySetting('roomFull')){
+      try {
+        new Notification('Комната заполнилась', {
+          body: 'Комната #' + mine.n + ' — свободных мест нет',
+          tag: 'vlalchillow-room-full-' + mine.n
+        });
+      } catch (e) { /* уведомления — украшение, а не условие */ }
+    }
+  } else if (!full){
+    lastRoomFull = null;
+  }
 
   var key = mine.n + ':' + mine.state;
   var previous = lastRoomState;
   lastRoomState = key;
   if (previous === null || previous === key) return;
 
-  if (mine.state === 'live'){
+  if (mine.state === 'live' && notifySetting('roomStart')){
     try {
       new Notification('Катка началась', {
         body: 'Комната #' + mine.n + ' — заходи в игру',
@@ -6328,9 +6864,14 @@ function renderData(){
     kvRow('Тема', menuTheme || '—', ''),
     kvRow('Музыка', menuMusicOn ? 'включена' : 'выключена', ''),
     kvRow('Уведомления', notifyWanted() ? 'включены' : 'выключены', ''),
-    kvRow('Запомнено', size > 1024 ? (size / 1024).toFixed(1) + ' КБ' : size + ' байт', '')
+    kvRow('Запомнено', size > 1024 ? (size / 1024).toFixed(1) + ' КБ' : size + ' байт', ''),
+    kvRow('На сервере', me ? (serverSettings ? 'настройки загружены' : 'загружаю…') : 'нужно войти',
+      me ? (serverSettings ? 'ok' : '') : 'bad')
   ];
   box.innerHTML = rows.join('');
+
+  var server = $('set-data-server');
+  if (server) server.hidden = !me;
 }
 
 function exportSettings(){
@@ -6365,6 +6906,7 @@ function renderDiag(){
 
   var rows = [
     kvRow('Сервер', location.host || '—', ''),
+    kvRow('Версия сервера', lastServerDiag ? (lastServerDiag.version || '—') : 'не запрашивал', ''),
     kvRow('Связь', lastPing === null ? 'не проверял' :
       (lastPing.ok ? lastPing.ms + ' мс' : 'нет ответа'), 
       lastPing === null ? '' : (lastPing.ok ? 'ok' : 'bad')),
@@ -6399,6 +6941,7 @@ function diagReport(){
     'online: ' + online.total + ' (lobby ' + online.lobby + ', match ' + online.match + ')',
     'rooms: ' + rooms.length,
     'ping: ' + (lastPing ? (lastPing.ok ? lastPing.ms + ' ms' : 'fail') : 'not checked'),
+    'server version: ' + (lastServerDiag ? (lastServerDiag.version || '?') : 'unknown'),
     'theme: ' + menuTheme,
     'music: ' + (menuMusicOn ? 'on' : 'off'),
     'tg: ' + (tgLinked() ? 'linked' : 'not linked'),
@@ -6476,14 +7019,48 @@ function initSettingsExtra(){
 
   var ping = $('set-diag-ping');
   if (ping) ping.addEventListener('click', pingServer);
+  var info = $('set-diag-info');
+  if (info) info.addEventListener('click', loadServerDiag);
   var copy = $('set-diag-copy');
   if (copy) copy.addEventListener('click', copyDiag);
   var exp = $('set-data-export');
   if (exp) exp.addEventListener('click', exportSettings);
+  var srv = $('set-data-server');
+  if (srv) srv.addEventListener('click', downloadServerData);
   var reset = $('set-data-reset');
   if (reset) reset.addEventListener('click', resetSettings);
   var out = $('set-sec-logout');
   if (out) out.addEventListener('click', logout);
+
+  var logoutOthers = $('set-sec-logout-others');
+  if (logoutOthers) logoutOthers.addEventListener('click', logoutOtherSessions);
+
+  var priv = $('set-priv-card');
+  if (priv) priv.addEventListener('change', function(e){
+    var box = e.target;
+    if (!box || !box.getAttribute) return;
+    var key = box.getAttribute('data-priv');
+    if (key) setPrivacy(key, box.checked);
+  });
+
+  var srvNotify = $('set-srvnotify-card');
+  if (srvNotify) srvNotify.addEventListener('change', function(e){
+    var box = e.target;
+    if (!box || !box.getAttribute) return;
+    var key = box.getAttribute('data-notify');
+    if (key) setServerNotify(key, box.checked);
+  });
+
+  var trusted = $('set-sec-trusted');
+  if (trusted) trusted.addEventListener('click', function(e){
+    var btn = e.target && e.target.closest ? e.target.closest('[data-forget-ip]') : null;
+    if (btn) forgetTrustedIp(btn.getAttribute('data-forget-ip') || '');
+  });
+
+  var retry = $('new-ip-retry');
+  if (retry) retry.addEventListener('click', retryPendingSettings);
+  var ok = $('new-ip-ok');
+  if (ok) ok.addEventListener('click', hideNewIp);
 }
 
 function renderSettings(){
@@ -6493,6 +7070,9 @@ function renderSettings(){
   showSettingsPane(settingsPane);
   renderSettingsAccount();
   renderNotify();
+  renderServerNotify();
+  renderPrivacy();
+  loadSecurity();
   renderData();
   renderDiag();
 }
@@ -6953,9 +7533,10 @@ function renderAdmin(){
   /* аватар — те же байты, что клиент прислал в лобби */
   var img = $('adm-avatar'), fb = $('adm-avatar-fb');
   if (img && fb){
-    var letter = (st.nick || '?').charAt(0);
+    fb.classList.add('so-ph');
+    fb.textContent = '';
     img.onerror = function(){
-      img.hidden = true; fb.hidden = false; fb.textContent = letter;
+      img.hidden = true; fb.hidden = false;
     };
     img.src = 'api/admin/avatar?id=' + encodeURIComponent(String(st.id));
     img.hidden = false; fb.hidden = true;
@@ -8032,10 +8613,9 @@ function adminBanStep(n){
 
 function renderAdminTarget(box, t){
   if (!box) return;
-  var letter = (t.nick || '?').charAt(0).toUpperCase() || '?';
   box.innerHTML =
     '<div class="so-admprev">' +
-      '<span class="so-repfound__av" aria-hidden="true">' + esc(letter) + '</span>' +
+      avatarHtml(t.id, t.hasAvatar === true, 'so-repfound__av') +
       '<div style="min-width:0;flex:1">' +
         '<div class="so-admprev__n">' + nickLink(t.id, t.nick, false, t.customId) + '</div>' +
         '<div class="so-admprev__i">' + esc(idLine(t.customId, t.id)) +
@@ -8979,17 +9559,16 @@ function reportStatusClass(status){
   return 'so-repstatus so-repstatus--open';
 }
 
-/* Карточка найденного игрока: буква, ник, [ADM], displayId и счётчик. */
+/* Карточка найденного игрока: аватар, ник, [ADM], displayId и счётчик. */
 function reportFoundHtml(t){
   var total = t.reports && typeof t.reports.total === 'number' ? t.reports.total : 0;
   var nick = t.nick && t.nick.length ? t.nick : ('ID ' + t.id);
-  var letter = (t.nick || '?').charAt(0).toUpperCase() || '?';
   var warn = total > 0
     ? '<div class="so-repfound__warn">Осторожно: <b>' + total + ' ' +
         reportsWord(total) + '</b> за 30 дней</div>'
     : '<div class="so-repfound__warn" style="color:#8fd9a0">Жалоб за 30 дней нет</div>';
   return '<div class="so-repfound' + (total > 0 ? ' so-repfound--warn' : '') + '">' +
-      '<div class="so-repfound__av" aria-hidden="true">' + esc(letter) + '</div>' +
+      avatarHtml(t.id, t.hasAvatar === true, 'so-repfound__av') +
       '<div class="so-repfound__meta">' +
         '<div class="so-repfound__n">' + nickLink(t.id, nick, t.admin) + '</div>' +
         '<div class="so-repfound__i">' + esc(idLine(t.displayId, t.id)) +
@@ -9447,7 +10026,6 @@ function loadAdministration(){
 
     list.innerHTML = admins.map(function(t){
       var nick = t.nick && t.nick.length ? t.nick : ('ID ' + t.id);
-      var letter = (t.nick || '?').charAt(0).toUpperCase() || '?';
       var line = adminStatusText(t.status);
       if (t.status === 'offline'){
         if (t.lastSeen) line += ' · был(а) ' + fmtWhen(t.lastSeen);
@@ -9457,7 +10035,7 @@ function loadAdministration(){
       if (total > 0) line += ' · ' + total + ' ' + reportsWord(total);
 
       return '<a class="so-admcard" href="#/profile/' + encodeURIComponent(String(t.id)) + '">' +
-          '<span class="so-admcard__av" aria-hidden="true">' + esc(letter) + '</span>' +
+          avatarHtmlUrl(t.id, t.hasAvatar === true, 'so-admcard__av', 'api/admin/avatar?id=') +
           '<span class="so-admcard__meta">' +
             '<span class="so-admcard__nick">' + nickWithBadge(nick, true) + '</span>' +
             '<span class="so-admcard__id">' + esc(idLine(t.displayId, t.id)) + '</span>' +
@@ -9538,15 +10116,12 @@ function loadPublicPlayer(query){
 
 function renderPublicPlayer(t){
   var nick = t.nick && t.nick.length ? t.nick : ('ID ' + t.id);
-  var letter = (t.nick || '?').charAt(0).toUpperCase() || '?';
 
   var n = $('pv-nick');
   if (n) n.innerHTML = nickWithBadge(nick, t.admin);
   var pi = $('pv-id');
   if (pi) pi.textContent = idLine(t.displayId, t.id);
 
-  var av = $('pv-av');
-  if (av) av.textContent = letter;
   if (t.hasAvatar)
     setAvatarUrl('pv-avatar', 'pv-av', 'api/player/avatar?id=' + encodeURIComponent(String(t.id)),
       t.nick, t.id);
@@ -9823,7 +10398,6 @@ function matchPlayerGroups(players){
 
 function matchRowHtml(p, index, teamClass, showMoney){
   var nick = p.nick || ('ID ' + p.id);
-  var letter = (String(nick).charAt(0) || '?').toUpperCase();
   var left = p.left ? '<span class="so-ms__left">вышел</span>' : '';
   var ping = (typeof p.ping === 'number' && p.ping >= 0) ? p.ping : '—';
   var money = showMoney
@@ -9832,7 +10406,7 @@ function matchRowHtml(p, index, teamClass, showMoney){
   return '<tr class="so-ms__row--' + teamClass + '">' +
     '<td>' + (index + 1) + '</td>' +
     '<td class="so-ms__cell-name"><span class="so-ms__name">' +
-      '<span class="so-ms__av" aria-hidden="true">' + esc(letter) + '</span>' +
+      avatarHtml(p.id, p.hasAvatar === true, 'so-ms__av') +
       '<span class="so-ms__nick">' +
         nickLink(p.id, nick, p.admin === true, p.displayId) +
       '</span>' + left +
@@ -11125,6 +11699,7 @@ function renderOnlineList(players){
     var where = p.room > 0 ? ('комната #' + p.room) : 'лобби';
     return '<a class="so-ol" href="#/profile/' + encodeURIComponent(String(p.id)) + '">' +
       '<i class="so-ol__dot" aria-hidden="true"></i>' +
+      avatarHtml(p.id, p.hasAvatar === true, 'so-ol__av') +
       '<span class="so-ol__nick">' + esc(p.nick || '—') + '</span>' +
       '<span class="so-ol__where">' + esc(where) + '</span>' +
     '</a>';
@@ -11319,9 +11894,12 @@ function renderTop(){
     return '<a class="' + cls + '" href="#/profile/' + encodeURIComponent(String(r.id)) + '">' +
       '<span class="so-lb__place">' + num + '</span>' +
       '<span class="so-lb__who">' +
-        '<span class="so-lb__line"><span class="so-lb__nick">' +
-          esc(r.nick || '—') + '</span>' + adm + '</span>' +
-        '<span class="so-lb__id">ID ' + esc(String(r.displayId || r.id)) + '</span>' +
+        avatarHtml(r.id, r.hasAvatar === true, 'so-lb__av') +
+        '<span class="so-lb__meta">' +
+          '<span class="so-lb__line"><span class="so-lb__nick">' +
+            esc(r.nick || '—') + '</span>' + adm + '</span>' +
+          '<span class="so-lb__id">ID ' + esc(String(r.displayId || r.id)) + '</span>' +
+        '</span>' +
       '</span>' +
       '<span class="so-lb__nums">' +
         '<span class="so-lb__num"><b>' + (r.kills || 0) + '</b><i>киллы</i></span>' +
@@ -11736,6 +12314,21 @@ if (typeof window !== 'undefined') {
     <p class="so-needtg__hint" id="need-tg-hint">Открываю бота…</p>
     <div class="so-needtg__b">
       <a class="so-btn so-btn--sm" id="need-tg-go" href="#">ОТКРЫТЬ БОТА</a>
+    </div>
+  </div>
+</div>
+<!-- Новый IP меняет настройки: пока владелец не нажал «да» в Telegram, запись не идёт. -->
+<div class="so-needtg" id="new-ip" hidden role="dialog" aria-modal="true"
+     aria-labelledby="new-ip-t">
+  <div class="so-needtg__card">
+    <div class="so-needtg__t" id="new-ip-t">НОВЫЙ IP</div>
+    <p class="so-needtg__d">С этого адреса ещё не меняли настройки. Подтверди вход
+       кнопкой «Да» в Telegram — после этого нажми «Повторить».</p>
+    <div class="so-set-kv" id="new-ip-kv"></div>
+    <p class="so-needtg__hint" id="new-ip-state">Жду подтверждения…</p>
+    <div class="so-needtg__b" style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="so-btn so-btn--sm" type="button" id="new-ip-retry">ПОВТОРИТЬ</button>
+      <button class="so-btn so-btn--sm so-btn--ghost" type="button" id="new-ip-ok">ЗАКРЫТЬ</button>
     </div>
   </div>
 </div>

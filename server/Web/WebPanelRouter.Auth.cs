@@ -73,6 +73,8 @@ public sealed partial class WebPanelRouter
         // Забаненный не авторизуется: попытка сразу говорит причину (#51).
         if (_options.IsBanned?.Invoke(entry.PlayerId) == true)
         {
+            _options.LoginGuard?.Record(
+                entry.PlayerId, entry.Nick, request.RemoteAddress?.ToString(), "site", "banned");
             Console.WriteLine($"[web] авторизация отклонена: ID {entry.PlayerId} забанен");
             return ApiError(403, "banned", BannedMessage);
         }
@@ -80,6 +82,16 @@ public sealed partial class WebPanelRouter
         var session = _options.Sessions.Create(entry.PlayerId, entry.Nick, now);
         if (session is null)
             return ApiError(503, "too_many_sessions", "на сервере кончились сессии — попробуй позже");
+
+        // Забаненный Telegram не получает новый аккаунт: смена ника — не обход бана.
+        // Проверка до TryBind: иначе привязка успела бы записаться на диск.
+        if (parsed.TgId is > 0 && _options.IsTelegramBanned?.Invoke(parsed.TgId.Value) == true)
+        {
+            _options.Sessions.Drop(session.Token);
+            Console.WriteLine(
+                $"[ban] привязка отклонена: Telegram {parsed.TgId} забанен (ID {entry.PlayerId})");
+            return ApiError(403, "tg_banned", "этот Telegram забанен — привязка невозможна");
+        }
 
         // Бот знает, кто это в Telegram, — привязываем сразу при входе. Пара
         // «игрок ↔ Telegram» одна в обе стороны: чужую не переносим, а отказываем.
@@ -89,14 +101,22 @@ public sealed partial class WebPanelRouter
             _options.Sessions.Drop(session.Token);
             Console.WriteLine(
                 $"[tg] привязка отклонена: ID {entry.PlayerId} ← Telegram {parsed.TgId} ({bindError})");
-            return ApiError(409, bindError, bindError == "tg_taken"
-                ? "этот Telegram уже привязан к другому аккаунту — один Telegram, один аккаунт"
-                : "к этому аккаунту уже привязан другой Telegram — привязку не меняем");
+            return ApiError(409, bindError, bindError switch
+            {
+                "tg_taken" =>
+                    "этот Telegram уже привязан к другому аккаунту — один Telegram, один аккаунт",
+                "save_failed" =>
+                    "не удалось сохранить привязку на сервере — попробуй позже",
+                _ => "к этому аккаунту уже привязан другой Telegram — привязку не меняем",
+            });
         }
 
         Console.WriteLine(
             $"[web] авторизация: '{entry.Nick}' (ID {entry.PlayerId}) обменял код " +
             $"с {request.RemoteAddress}");
+
+        _options.LoginGuard?.Record(
+            entry.PlayerId, entry.Nick, request.RemoteAddress?.ToString(), "site", "ok");
 
         return WithCookie(
             WebResponse.Json(BuildProfileJson(session)),
@@ -194,13 +214,17 @@ public sealed partial class WebPanelRouter
             writer.WriteBoolean("admin", _options.IsAdminById?.Invoke(session.PlayerId) ?? false);
 
             // Состояние привязки: сайт по нему решает, показывать ли «привяжи».
+            // Код выдаём сразу: кнопка «привязать» должна работать и тогда, когда
+            // бот ещё не прислал имя и готовой ссылки t.me нет.
             var tg = _options.TgLinks?.Of(session.PlayerId);
+            var tgCode = tg is null
+                ? _options.LoginCodeFor?.Invoke(session.PlayerId, session.Nick)
+                : null;
             writer.WriteStartObject("tg");
             writer.WriteBoolean("linked", tg is not null);
             writer.WriteString("name", tg?.TgName);
-            writer.WriteString("url", tg is null
-                ? _options.Bot?.DeepLink(_options.LoginCodeFor?.Invoke(session.PlayerId, session.Nick))
-                : null);
+            writer.WriteString("code", tgCode);
+            writer.WriteString("url", tg is null ? _options.Bot?.DeepLink(tgCode) : null);
             writer.WriteEndObject();
 
             writer.WriteEndObject();

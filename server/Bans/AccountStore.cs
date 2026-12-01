@@ -1014,91 +1014,146 @@ public sealed class AccountStore
 
     private void Load()
     {
+        if (!File.Exists(_path))
+            return;
+
+        // Основной файл, затем недописанный .tmp (атомарная замена могла не дойти)
+        // и резервные копии миграций — самые свежие первыми.
+        var candidates = new List<string> { _path, _path + ".tmp" };
         try
         {
-            if (!File.Exists(_path))
-                return;
-
-            var json = File.ReadAllText(_path);
-            if (string.IsNullOrWhiteSpace(json))
-                return;
-
-            var dto = JsonSerializer.Deserialize<FileDto>(json, JsonOptions);
-            if (dto?.Accounts is null)
-                return;
-
-            _loadedVersion = dto.Version > 0 ? dto.Version : 1;
-            if (_loadedVersion > CurrentVersion)
+            var dir = Path.GetDirectoryName(_path);
+            var name = Path.GetFileName(_path);
+            if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
             {
-                _readOnly = true;
-                Console.WriteLine(
-                    $"[account] {_path}: версия {_loadedVersion} новее поддерживаемой " +
-                    $"{CurrentVersion} — читаю, но сохранять не буду");
+                candidates.AddRange(Directory
+                    .GetFiles(dir, name + ".bak-*")
+                    .OrderByDescending(File.GetLastWriteTimeUtc)
+                    .Take(5));
             }
-
-            // Карта склейки дублей: старый номер → канонический. Живёт постоянно.
-            foreach (var pair in dto.Merged ?? new List<RenumberEntry>())
-            {
-                if (pair.Old <= 0 || pair.New < FirstId || pair.New > MaxId
-                    || pair.Old == pair.New)
-                    continue;
-                _mergedIds[pair.Old] = pair.New;
-            }
-
-            // Карта разовой перенумерации: нужна, пока не переписаны все хранилища.
-            foreach (var pair in dto.Renumber ?? new List<RenumberEntry>())
-            {
-                if (pair.Old <= 0 || pair.New < FirstId || pair.New > MaxId)
-                    continue;
-                _renumberMap[pair.Old] = pair.New;
-            }
-
-            foreach (var step in dto.RenumberDone ?? new List<string>())
-            {
-                if (!string.IsNullOrWhiteSpace(step))
-                    _renumberDone.Add(step);
-            }
-
-            // Порядок важен: _byNick должен указывать на самый свежий аккаунт с этим
-            // ником. Сортируем по LastSeen, чтобы последний вход победил. Алиасы живут
-            // отдельно и не могут перекрыть действующий ник другого аккаунта.
-            foreach (var account in dto.Accounts
-                         .Where(a => a is not null)
-                         .OrderBy(a => a.LastSeenUtcMs)
-                         .ThenBy(a => a.Id))
-            {
-                if (account.Id < FirstId || _byId.ContainsKey(account.Id))
-                    continue;
-
-                account.Normalize();
-                if (account.Nick.Length == 0)
-                    continue;
-
-                AddLocked(account);
-            }
-
-            if (dto.NextId > _nextId)
-                _nextId = dto.NextId;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Console.WriteLine(
-                $"[account] не смог прочитать {_path}: {ex.Message} — начинаю с пустого реестра");
-            lock (_gate)
+            Console.WriteLine($"[account] WARN не смог перечислить бэкапы: {ex.Message}");
+        }
+
+        var errors = new List<string>();
+        foreach (var candidate in candidates.Distinct(StringComparer.Ordinal))
+        {
+            try
             {
-                _accounts.Clear();
-                _byId.Clear();
-                _byNick.Clear();
-                _byAlias.Clear();
-                _byDevice.Clear();
-                _mergedIds.Clear();
-                _renumberMap.Clear();
-                _renumberDone.Clear();
-                _nextId = FirstId;
-                _loadedVersion = 1;
-                _renumberBlocked = false;
+                if (!File.Exists(candidate))
+                    continue;
+
+                var json = File.ReadAllText(candidate);
+                if (string.IsNullOrWhiteSpace(json))
+                    throw new InvalidDataException("файл пустой");
+
+                var dto = JsonSerializer.Deserialize<FileDto>(json, JsonOptions);
+                if (dto?.Accounts is null)
+                    throw new InvalidDataException("нет списка accounts");
+
+                ResetLocked();
+                ApplyDto(dto);
+                if (!string.Equals(candidate, _path, StringComparison.Ordinal))
+                {
+                    Console.WriteLine(
+                        $"[account] основной файл повреждён — восстановлен из " +
+                        $"{Path.GetFileName(candidate)} ({_accounts.Count} аккаунтов)");
+                    BackupLocked("corrupt");
+                    SaveLocked();
+                }
+                return;
+            }
+            catch (Exception ex)
+                when (ex is IOException or UnauthorizedAccessException
+                          or JsonException or InvalidDataException)
+            {
+                errors.Add($"{Path.GetFileName(candidate)}: {ex.Message}");
             }
         }
+
+        // Ни основного, ни резервного: пустую базу не создаём. Иначе сервер тихо
+        // выдаст всем новые номера, и баны/жалобы/кастомные ID перестанут сходиться.
+        var message =
+            $"[account] не смог прочитать {_path} и резервные копии: " +
+            $"{string.Join("; ", errors)}. Пустую базу не создаю — восстанови файл из бэкапа.";
+        Console.WriteLine(message);
+        throw new InvalidDataException(message);
+    }
+
+    /// <summary>Сброс перед применением прочитанного файла (в том числе из бэкапа).</summary>
+    private void ResetLocked()
+    {
+        _accounts.Clear();
+        _byId.Clear();
+        _byNick.Clear();
+        _byAlias.Clear();
+        _byDevice.Clear();
+        _mergedIds.Clear();
+        _renumberMap.Clear();
+        _renumberDone.Clear();
+        _nextId = FirstId;
+        _loadedVersion = 1;
+        _renumberBlocked = false;
+        _readOnly = false;
+    }
+
+    /// <summary>Применить прочитанный DTO: версия, карты миграций, аккаунты, nextId.</summary>
+    private void ApplyDto(FileDto dto)
+    {
+        _loadedVersion = dto.Version > 0 ? dto.Version : 1;
+        if (_loadedVersion > CurrentVersion)
+        {
+            _readOnly = true;
+            Console.WriteLine(
+                $"[account] {_path}: версия {_loadedVersion} новее поддерживаемой " +
+                $"{CurrentVersion} — читаю, но сохранять не буду");
+        }
+
+        // Карта склейки дублей: старый номер → канонический. Живёт постоянно.
+        foreach (var pair in dto.Merged ?? new List<RenumberEntry>())
+        {
+            if (pair.Old <= 0 || pair.New < FirstId || pair.New > MaxId
+                || pair.Old == pair.New)
+                continue;
+            _mergedIds[pair.Old] = pair.New;
+        }
+
+        // Карта разовой перенумерации: нужна, пока не переписаны все хранилища.
+        foreach (var pair in dto.Renumber ?? new List<RenumberEntry>())
+        {
+            if (pair.Old <= 0 || pair.New < FirstId || pair.New > MaxId)
+                continue;
+            _renumberMap[pair.Old] = pair.New;
+        }
+
+        foreach (var step in dto.RenumberDone ?? new List<string>())
+        {
+            if (!string.IsNullOrWhiteSpace(step))
+                _renumberDone.Add(step);
+        }
+
+        // Порядок важен: _byNick должен указывать на самый свежий аккаунт с этим
+        // ником. Сортируем по LastSeen, чтобы последний вход победил. Алиасы живут
+        // отдельно и не могут перекрыть действующий ник другого аккаунта.
+        foreach (var account in dto.Accounts
+                     .Where(a => a is not null)
+                     .OrderBy(a => a.LastSeenUtcMs)
+                     .ThenBy(a => a.Id))
+        {
+            if (account.Id < FirstId || _byId.ContainsKey(account.Id))
+                continue;
+
+            account.Normalize();
+            if (account.Nick.Length == 0)
+                continue;
+
+            AddLocked(account);
+        }
+
+        if (dto.NextId > _nextId)
+            _nextId = dto.NextId;
     }
 
     private void NotifyChanged()

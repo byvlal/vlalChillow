@@ -35,6 +35,8 @@ public sealed class WebRoomOwnerTests
                 },
                 Sessions = _sessions,
                 RedeemCode = (_, _) => null,
+                // Здесь проверяются права на комнату, а не привязка Telegram.
+                TestNoTelegramBinding = () => true,
                 IsBanned = id => _banned?.Invoke(id) ?? false,
                 EndRoom = (number, playerId) =>
                 {

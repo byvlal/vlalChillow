@@ -281,6 +281,46 @@ public sealed class PanelClient : IDisposable
         return await ReadAsync<TgSyncResult>(response, ct);
     }
 
+    /// <summary>
+    /// Заявки «подтверди новый IP», которые пора показать владельцу Telegram.
+    /// </summary>
+    public async Task<PendingApprovalsResponse> GetPendingApprovalsAsync(
+        CancellationToken ct = default)
+    {
+        using var response = await SendRawAsync(
+            HttpMethod.Get, UriFor("api/approvals"), token: null, body: null, ct);
+        return await ReadAsync<PendingApprovalsResponse>(response, ct);
+    }
+
+    /// <summary>Бот показал заявку — сервер не повторяет её каждые две секунды.</summary>
+    public async Task MarkApprovalSentAsync(string token, CancellationToken ct = default)
+    {
+        using var response = await SendRawAsync(
+            HttpMethod.Post, UriFor("api/approvals/sent"), token: null,
+            body: new { token }, ct);
+        _ = await ReadAsync<OkResponse>(response, ct);
+    }
+
+    /// <summary>Подтвердить вход с нового IP. <paramref name="tgId"/> — кто нажал.</summary>
+    public async Task<LoginDecisionResponse> ApproveLoginAsync(
+        string token, long tgId, CancellationToken ct = default)
+    {
+        using var response = await SendRawAsync(
+            HttpMethod.Post, UriFor("api/approvals/approve"), token: null,
+            body: new { token, tgId }, ct);
+        return await ReadAsync<LoginDecisionResponse>(response, ct);
+    }
+
+    /// <summary>Отклонить вход с нового IP.</summary>
+    public async Task<LoginDecisionResponse> DenyLoginAsync(
+        string token, long tgId, CancellationToken ct = default)
+    {
+        using var response = await SendRawAsync(
+            HttpMethod.Post, UriFor("api/approvals/deny"), token: null,
+            body: new { token, tgId }, ct);
+        return await ReadAsync<LoginDecisionResponse>(response, ct);
+    }
+
     private Uri UriFor(string relative) => new(_botBase, relative);
 
     private async Task<HttpResponseMessage> SendRawAsync(

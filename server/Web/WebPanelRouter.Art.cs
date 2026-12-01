@@ -21,6 +21,13 @@ public sealed partial class WebPanelRouter
     /// <summary>Путь раздачи.</summary>
     public const string ArtPath = "/api/art";
 
+    /// <summary>
+    /// Ссылка для ответов API: браузер не должен ходить на Fandom напрямую.
+    /// Относительная — чтобы работала и под префиксом <c>/vlalchillow</c>.
+    /// </summary>
+    public static string ArtProxyUrl(string url) =>
+        ArtPath.TrimStart('/') + "?u=" + Uri.EscapeDataString(url);
+
     /// <summary>Сколько ждём Fandom на один файл, прежде чем ответить 504.</summary>
     private const int ArtTimeoutSec = 12;
 
@@ -91,7 +98,7 @@ public sealed partial class WebPanelRouter
         var url = uri.ToString();
         var item = cache.GetOrFetch(url, TimeSpan.FromSeconds(ArtTimeoutSec));
         if (item is null)
-            return ApiError(504, "upstream_failed",
+            return ApiError(502, "upstream_failed",
                 "Fandom не ответил — включён VPN или нет сети, повтори позже");
 
         var etag = "\"" + item.Key + "\"";

@@ -88,6 +88,19 @@ public sealed partial class WebPanelRouter
         if (request.Method == "POST" && path == TgSyncPath)
             return TgSync(request);
 
+        // Подтверждение нового IP: бот опрашивает заявки и нажимает «да/нет».
+        if (request.Method == "GET" && path == ApprovalsPath)
+            return PendingApprovals(request);
+
+        if (request.Method == "POST" && path == ApprovePath)
+            return ApproveLogin(request);
+
+        if (request.Method == "POST" && path == DenyPath)
+            return DenyLogin(request);
+
+        if (request.Method == "POST" && path == ApprovalSentPath)
+            return MarkApprovalSent(request);
+
         if (request.Method == "GET" && path == "/api/rooms")
             return WebResponse.Json(BuildRoomsJson(SessionOf(request)));
 
@@ -110,6 +123,31 @@ public sealed partial class WebPanelRouter
 
         if (request.Method == "POST" && path == "/api/logout")
             return Logout(request);
+
+        // Настройки сайта: приватность и уведомления. Читать можно с любого адреса,
+        // менять — только с привязанным Telegram и подтверждённого IP.
+        if (request.Method == "GET" && path == SettingsPath)
+            return GetSiteSettings(request);
+
+        if (request.Method == "POST" && path == SettingsPath)
+            return SaveSiteSettings(request);
+
+        // Безопасность: доверенные адреса, история входов и живые сессии.
+        if (request.Method == "GET" && path == SecurityPath)
+            return GetSecurity(request);
+
+        if (request.Method == "POST" && path == ForgetTrustedPath)
+            return ForgetTrustedIp(request);
+
+        if (request.Method == "POST" && path == LogoutOthersPath)
+            return LogoutOtherSessions(request);
+
+        // «Скачать мои данные» и публичная диагностика сервера.
+        if (request.Method == "GET" && path == ExportPath)
+            return ExportPlayerData(request);
+
+        if (request.Method == "GET" && path == DiagnosticsPath)
+            return ServerDiagnostics(request);
 
         // Статистика профиля: киллы/смерти/KD/время/матчи. Только по сессии.
         if (request.Method == "GET" && path == "/api/stats/me")
@@ -295,7 +333,8 @@ public sealed partial class WebPanelRouter
             or "/api/admin/rooms" or "/api/admin/config" or "/api/admin/security"
             or "/api/player" or "/api/player/avatar" or "/api/matches" or "/api/top"
             or "/api/administration" or "/api/reports/mine"
-            or "/api/admin/reports" or "/healthz")
+            or "/api/admin/reports" or "/healthz"
+            or SettingsPath or SecurityPath or ExportPath or DiagnosticsPath)
             return WithAllow("GET", WebResponse.Text("405", 405));
 
         // /api/match/<id> — тоже только GET; номер разбираем тем же правилом.
@@ -306,6 +345,7 @@ public sealed partial class WebPanelRouter
             return WithAllow("GET", WebResponse.Text("405", 405));
 
         if (path is "/api/auth" or "/api/logout" or "/api/reports" or "/api/tg-sync"
+            or SettingsPath or ForgetTrustedPath or LogoutOthersPath
             or "/api/admin/login" or "/api/admin/logout"
             or "/api/admin/test-login"
             or "/api/admin/customid" or "/api/admin/ban" or "/api/admin/unban"
@@ -424,10 +464,10 @@ public sealed partial class WebPanelRouter
                 // остальные и не даёт их выбрать (см. GameModeCatalog.IsImplemented).
                 writer.WriteBoolean("implemented", GameModeCatalog.IsImplemented(mode.GameModeId));
 
-                // Обложка режима: прямая ссылка на CDN Fandom (hotlink), не файл в репо.
+                // Обложка режима: через серверный кэш, а не hotlink из браузера.
                 var modeImage = ModeArtCatalog.ForMode(mode.GameModeId);
                 if (modeImage is not null)
-                    writer.WriteString("image", modeImage);
+                    writer.WriteString("image", ArtProxyUrl(modeImage));
 
                 // Размер команды: страница показывает выбор только там, где он есть.
                 var shape = RoomCapacity.ForMode(mode.GameModeId);
@@ -450,7 +490,7 @@ public sealed partial class WebPanelRouter
                 {
                     var levelImage = ModeArtCatalog.ForLevel(level);
                     if (levelImage is not null)
-                        writer.WriteString(level, levelImage);
+                        writer.WriteString(level, ArtProxyUrl(levelImage));
                 }
                 writer.WriteEndObject();
 
@@ -547,11 +587,10 @@ public sealed partial class WebPanelRouter
 
         // Привязка Telegram — до всего остального: без неё играть нельзя, и человек
         // должен увидеть «привяжи», а не «тебя нет в лобби». Тестовая фича
-        // test.noTelegramBinding снимает требование и здесь, и в лобби.
-        if (TgLinkPolicy.IsRequired(
-                _options.TestNoTelegramBinding?.Invoke() ?? false,
-                linksConfigured: _options.TgLinks is not null)
-            && !_options.TgLinks!.IsLinked(session.PlayerId))
+        // test.noTelegramBinding снимает требование и здесь, и в лобби. Отсутствие
+        // хранилища привязок — ошибка конфигурации, а не разрешение.
+        if (TgLinkPolicy.IsRequired(_options.TestNoTelegramBinding?.Invoke() ?? false)
+            && (_options.TgLinks is null || !_options.TgLinks.IsLinked(session.PlayerId)))
             return TgRequired(session);
 
         CreateRoomRequest? parsed;
@@ -729,11 +768,33 @@ public sealed class WebPanelRouterOptions
     public TgLinks? TgLinks { get; init; }
 
     /// <summary>
+    /// Доверенные IP и заявки на подтверждение. <c>null</c> — проверка нового адреса
+    /// выключена (тесты и сервер без панели).
+    /// </summary>
+    public LoginGuard? LoginGuard { get; init; }
+
+    /// <summary>
+    /// Серверные настройки сайта: приватность и уведомления. <c>null</c> — раздел
+    /// настроек отвечает 503, остальной сайт продолжает работать.
+    /// </summary>
+    /// <remarks>
+    /// Хранилище лежит в <c>auth/</c> рядом с привязками и сессиями, поэтому бэкап
+    /// <c>auth/</c> забирает и настройки.
+    /// </remarks>
+    public SiteSettingsStore? SiteSettings { get; init; }
+
+    /// <summary>
     /// Живой <c>test.noTelegramBinding</c>: <c>true</c> — комнату можно создать без
     /// привязки Telegram. Читается на каждый запрос, поэтому правка конфига
     /// действует без перезапуска.
     /// </summary>
     public Func<bool>? TestNoTelegramBinding { get; init; }
+
+    /// <summary>
+    /// Забанен ли этот Telegram. Проверяется при привязке: забаненный не может
+    /// завести новый аккаунт под тем же Telegram. <c>null</c> — проверка выключена.
+    /// </summary>
+    public Func<long, bool>? IsTelegramBanned { get; init; }
 
     /// <summary>Имя бота и ссылки <c>t.me/…?start=код</c>.</summary>
     public BotIdentity? Bot { get; init; }
@@ -769,6 +830,15 @@ public sealed class WebPanelRouterOptions
     /// не зависела от того, стоит ли игрок сейчас в лобби. <c>null</c> — 404.
     /// </summary>
     public Func<int, byte[]?>? PublicAvatarById { get; init; }
+
+    /// <summary>
+    /// Есть ли у игрока публичный аватар — с учётом настройки «скрыть аватар».
+    /// Списки не должны показывать картинку, которую игрок спрятал.
+    /// </summary>
+    public Func<int, bool>? HasPublicAvatar { get; init; }
+
+    /// <summary>Есть ли аватар на диске вообще — для админки, которой приватность не указ.</summary>
+    public Func<int, bool>? HasAvatar { get; init; }
 
     /// <summary>
     /// Обменять код из лобби на запись игрока. Возвращает <c>null</c>, если код чужой,
