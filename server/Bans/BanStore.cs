@@ -73,7 +73,9 @@ public sealed class BanStore
     /// переписывается без IP/устройств. v3 → v4: копия и снятие старых ID с банов,
     /// IP/устройства/ники остаются. v4 → v5: копия, выдача номеров банов и канон адресов.
     /// </summary>
-    public (List<BanRecord> Bans, List<SeenPlayer> Players) Load()
+    public (List<BanRecord> Bans, List<SeenPlayer> Players) Load() => LoadCore(recovery: false);
+
+    private (List<BanRecord> Bans, List<SeenPlayer> Players) LoadCore(bool recovery)
     {
         try
         {
@@ -125,9 +127,68 @@ public sealed class BanStore
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[ban] не смог прочитать {Path}: {ex.Message} — начинаю с пустого списка");
-            return (new List<BanRecord>(), new List<SeenPlayer>());
+            Console.WriteLine($"[ban] не смог прочитать {Path}: {ex.Message}");
+
+            if (!recovery && TryRecoverFromBackup())
+                return LoadCore(recovery: true);
+
+            var message =
+                $"[ban] {Path} повреждён, а резервной копии нет. Пустой список не создаю — " +
+                "восстанови banlist.json из бэкапа.";
+            Console.WriteLine(message);
+            throw new InvalidDataException(message, ex);
         }
+    }
+
+    /// <summary>
+    /// Основной файл не читается: подставить .tmp или самую свежую копию миграции.
+    /// Повреждённый файл не удаляем — сохраняем рядом как <c>.broken-*</c>.
+    /// </summary>
+    private bool TryRecoverFromBackup()
+    {
+        try
+        {
+            var dir = System.IO.Path.GetDirectoryName(Path);
+            var name = System.IO.Path.GetFileName(Path);
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir))
+                return false;
+
+            var candidates = new List<string> { Path + ".tmp" };
+            candidates.AddRange(Directory
+                .GetFiles(dir, name + "*.bak")
+                .OrderByDescending(File.GetLastWriteTimeUtc)
+                .Take(5));
+
+            foreach (var candidate in candidates.Where(File.Exists))
+            {
+                try
+                {
+                    var dto = JsonSerializer.Deserialize<FileDto>(
+                        File.ReadAllText(candidate), JsonOptions);
+                    if (dto is null)
+                        continue;
+
+                    var broken = Path + ".broken-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                    File.Copy(Path, broken, overwrite: false);
+                    File.Copy(candidate, Path, overwrite: true);
+                    Console.WriteLine(
+                        $"[ban] восстановлен из {candidate}; повреждённый файл сохранён как {broken}");
+                    return true;
+                }
+                catch (Exception inner)
+                    when (inner is IOException or JsonException or UnauthorizedAccessException)
+                {
+                    Console.WriteLine(
+                        $"[ban] бэкап {candidate} тоже не читается: {inner.Message}");
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Console.WriteLine($"[ban] поиск бэкапов не удался: {ex.Message}");
+        }
+
+        return false;
     }
 
     /// <summary>

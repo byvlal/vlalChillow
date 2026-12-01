@@ -102,7 +102,13 @@ public sealed class TgLinks
                 if (name.Length > 0 && name != mine.TgName)
                 {
                     _byPlayer[playerId] = mine with { TgName = name, BoundUtc = mine.BoundUtc };
-                    SaveLocked();
+                    if (!SaveLocked())
+                    {
+                        // Привязка не записалась — не делаем вид, что имя обновилось.
+                        _byPlayer[playerId] = mine;
+                        error = "save_failed";
+                        return false;
+                    }
                 }
 
                 return true;
@@ -119,7 +125,15 @@ public sealed class TgLinks
             var link = new Link(playerId, tgId, name, DateTime.UtcNow);
             _byPlayer[playerId] = link;
             _byTg[tgId] = playerId;
-            SaveLocked();
+            if (!SaveLocked())
+            {
+                // Диск не записал — привязки нет. Иначе после рестарта она бы исчезла,
+                // а человек считал бы себя привязанным.
+                _byPlayer.Remove(playerId);
+                _byTg.Remove(tgId);
+                error = "save_failed";
+                return false;
+            }
         }
 
         Console.WriteLine($"[tg] привязан: ID {playerId} ↔ Telegram {tgId} ({name})");
@@ -134,6 +148,7 @@ public sealed class TgLinks
     public int SyncFromBot(IEnumerable<(int PlayerId, long TgId, string? TgName)> links)
     {
         var added = 0;
+        var addedPairs = new List<(int PlayerId, long TgId)>();
         lock (_gate)
         {
             foreach (var (playerId, tgId, tgName) in links)
@@ -149,11 +164,21 @@ public sealed class TgLinks
 
                 _byPlayer[playerId] = new Link(playerId, tgId, name, DateTime.UtcNow);
                 _byTg[tgId] = playerId;
+                addedPairs.Add((playerId, tgId));
                 added++;
             }
 
-            if (added > 0)
-                SaveLocked();
+            if (added > 0 && !SaveLocked())
+            {
+                // Файл не записался — откатываем всё, иначе после рестарта привязки
+                // исчезнут, а игроки будут думать, что они привязаны.
+                foreach (var (playerId, tgId) in addedPairs)
+                {
+                    _byPlayer.Remove(playerId);
+                    _byTg.Remove(tgId);
+                }
+                added = 0;
+            }
         }
 
         if (added > 0)
@@ -192,7 +217,7 @@ public sealed class TgLinks
         }
     }
 
-    private void SaveLocked()
+    private bool SaveLocked()
     {
         try
         {
@@ -205,10 +230,12 @@ public sealed class TgLinks
             var tmp = _path + ".tmp";
             File.WriteAllText(tmp, json);
             File.Move(tmp, _path, overwrite: true);
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Console.WriteLine($"[tg] WARN не записал {_path}: {ex.Message}");
+            return false;
         }
     }
 }

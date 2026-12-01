@@ -54,6 +54,12 @@ public sealed class BanRecord
     /// </summary>
     public List<int> MatchIds { get; set; } = new();
 
+    /// <summary>
+    /// Telegram ID, привязанные к личности. Забаненный Telegram не может привязаться
+    /// к новому аккаунту: смена ника не спасает.
+    /// </summary>
+    public List<long> TgIds { get; set; } = new();
+
     public string Reason { get; set; } = "";
     public string BannedBy { get; set; } = "Server";
 
@@ -203,6 +209,9 @@ public sealed class BanRecord
     }
 
     public bool HasMatchId(int id) => id != 0 && MatchIds.Contains(id);
+
+    /// <summary>Есть ли этот Telegram среди ключей записи.</summary>
+    public bool HasTgId(long tgId) => tgId > 0 && TgIds is not null && TgIds.Contains(tgId);
 
     /// <summary>Есть ли этот id аккаунта среди ключей записи.</summary>
     public bool HasPublicId(int id) => HasMatchId(id);

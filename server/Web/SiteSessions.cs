@@ -195,6 +195,52 @@ public sealed class SiteSessions
         }
     }
 
+    /// <summary>
+    /// Погасить все сессии игрока, кроме текущей. Нужно кнопке «выйти на всех
+    /// устройствах»: человек остаётся в этой вкладке, остальные телефоны — нет.
+    /// </summary>
+    public int DropOthers(string? keepToken)
+    {
+        if (string.IsNullOrEmpty(keepToken))
+            return 0;
+
+        var keepHash = HashToken(keepToken);
+        lock (_gate)
+        {
+            if (!_byHash.TryGetValue(keepHash, out var current))
+                return 0;
+
+            if (!_byPlayer.TryGetValue(current.PlayerId, out var hashes))
+                return 0;
+
+            var dropped = 0;
+            foreach (var hash in hashes.ToList())
+            {
+                if (hash == keepHash)
+                    continue;
+                if (_byHash.Remove(hash))
+                    dropped++;
+                hashes.Remove(hash);
+            }
+
+            if (hashes.Count == 0)
+                _byPlayer.Remove(current.PlayerId);
+
+            if (dropped > 0)
+                SaveLocked();
+            return dropped;
+        }
+    }
+
+    /// <summary>Сколько живых сессий у игрока (для «Безопасности» на сайте).</summary>
+    public int CountForPlayer(int playerId)
+    {
+        lock (_gate)
+        {
+            return _byPlayer.TryGetValue(playerId, out var hashes) ? hashes.Count : 0;
+        }
+    }
+
     private void PruneExpiredLocked(DateTime nowUtc)
     {
         var dead = _byHash

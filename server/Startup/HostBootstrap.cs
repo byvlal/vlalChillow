@@ -62,11 +62,13 @@ public static class HostBootstrap
         // Привязки Telegram создаются до панели и игры: один объект на процесс,
         // иначе игра и сайт разойдутся в том, кто привязан.
         var tgLinks = new TgLinks(Path.Combine(adminStore.Directory, "tg-links.json"));
+        var loginGuard = new LoginGuard(adminStore.Directory);
         var botIdentity = new BotIdentity(
             Path.Combine(adminStore.Directory, "tgbot", "bot.json"));
 
         using var web = new WebPanelHost(
-            serverConfig, avatars, adminStore, tgLinks: tgLinks, botIdentity: botIdentity);
+            serverConfig, avatars, adminStore, tgLinks: tgLinks,
+            botIdentity: botIdentity, loginGuard: loginGuard);
         if (web.TryStart(out var webError))
         {
             Console.WriteLine($"[web] открыт: http://{serverConfig.Web.BindAddress}:{web.Port}/");
@@ -209,6 +211,8 @@ public static class HostBootstrap
             adminStore: adminStore);
         // Тот же объект привязок, что у панели: привязка с сайта сразу видна игре.
         game.TgLinks = tgLinks;
+        // И тот же список доверенных IP: подтверждение в Telegram пускает в игру.
+        game.LoginGuard = loginGuard;
         gameRef = game;
         plugins.AttachHost(game);
         plugins.LoadAll();

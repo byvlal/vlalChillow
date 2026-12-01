@@ -32,7 +32,8 @@ public sealed class WebPanelRouterBotTests : IDisposable
     }
 
     private WebPanelRouter NewRouter(
-        string basePath = "", bool withKey = true, BotKeyStore? store = null)
+        string basePath = "", bool withKey = true, BotKeyStore? store = null,
+        LoginGuard? guard = null, TgLinks? links = null)
     {
         var rooms = new RoomRegistry();
         return new WebPanelRouter(
@@ -50,6 +51,10 @@ public sealed class WebPanelRouterBotTests : IDisposable
                 },
                 Sessions = _sessions,
                 RedeemCode = (_, _) => null,
+                // Вход бота проверяется отдельно; комнаты здесь — не про привязку.
+                TestNoTelegramBinding = () => true,
+                LoginGuard = guard,
+                TgLinks = links,
             });
     }
 
@@ -181,6 +186,60 @@ public sealed class WebPanelRouterBotTests : IDisposable
             "/api/bot/api/admin/login", "{}", key: _keys.Current));
         Assert.Equal(403, login.Status);
         Assert.Equal("bot_admin_forbidden", CodeOf(login));
+    }
+
+    [Fact]
+    public void ApprovalCanOnlyBeDecidedByTheLinkedTelegram()
+    {
+        var guard = new LoginGuard(Path.Combine(_dir, "guard"));
+        var links = new TgLinks(Path.Combine(_dir, "tg-links.json"));
+        Assert.True(links.TryBind(1000, 777_000, "влал", out var bindError), bindError);
+
+        var router = NewRouter(guard: guard, links: links);
+        var pending = guard.EnsurePending(1000, "влал", "198.51.100.7", "game");
+
+        var list = router.Route(Get("/api/approvals", key: _keys.Current));
+        Assert.Equal(200, list.Status);
+        Assert.Contains(pending.Token, Body(list));
+        Assert.Contains("198.51.100.7", Body(list));
+
+        // Чужой Telegram знает токен, но нажать «да» всё равно не может.
+        var foreign = router.Route(Post(
+            "/api/approvals/approve",
+            $"{{\"token\":\"{pending.Token}\",\"tgId\":999000}}",
+            key: _keys.Current));
+        Assert.Equal(403, foreign.Status);
+        Assert.Equal("not_owner", CodeOf(foreign));
+        Assert.False(guard.IsTrusted(1000, "198.51.100.7"));
+
+        var own = router.Route(Post(
+            "/api/approvals/approve",
+            $"{{\"token\":\"{pending.Token}\",\"tgId\":777000}}",
+            key: _keys.Current));
+        Assert.Equal(200, own.Status);
+        Assert.Contains("approved", Body(own));
+        Assert.True(guard.IsTrusted(1000, "198.51.100.7"));
+        Assert.Equal("approved", guard.Find(pending.Token)?.Status);
+        Assert.Empty(guard.ForBot());
+    }
+
+    [Fact]
+    public void ApprovalWithoutBotKeyIsRejected()
+    {
+        var guard = new LoginGuard(Path.Combine(_dir, "guard"));
+        var links = new TgLinks(Path.Combine(_dir, "tg-links.json"));
+        Assert.True(links.TryBind(1000, 777_000, "влал", out var bindError), bindError);
+        var pending = guard.EnsurePending(1000, "влал", "198.51.100.7", "game");
+
+        var router = NewRouter(guard: guard, links: links);
+
+        Assert.Equal(403, router.Route(Get("/api/approvals")).Status);
+        var denied = router.Route(Post(
+            "/api/approvals/deny",
+            $"{{\"token\":\"{pending.Token}\",\"tgId\":777000}}"));
+        Assert.Equal(403, denied.Status);
+        Assert.Equal("bad_bot_key", CodeOf(denied));
+        Assert.NotNull(guard.Find(pending.Token));
     }
 
     [Fact]

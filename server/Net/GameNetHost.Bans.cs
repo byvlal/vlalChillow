@@ -514,11 +514,27 @@ public sealed partial class GameNetHost
         if (_bans is null || !_config.Admin.Ban.Enabled)
             return BanDecision.Allowed;
 
+        // Telegram владельца аккаунта: забаненный TG не должен проходить под новым ником.
+        var accountId = publicId > 0 ? publicId : _accounts?.FindByNick(nick)?.Id ?? 0;
+        var tgId = accountId > 0 ? TgLinks?.Of(accountId)?.TgId ?? 0 : 0;
+
         return _bans.Inspect(
-            new BanProbe(nick, address?.ToString(), PublicId: publicId),
+            new BanProbe(nick, address?.ToString(), PublicId: publicId, TgId: tgId),
             DateTime.UtcNow,
             IsBanExemptNick,
             learn);
+    }
+
+    /// <summary>Забанен ли этот Telegram — проверка привязки к новому аккаунту.</summary>
+    public bool IsTelegramBanned(long tgId)
+    {
+        if (_bans is null || !_config.Admin.Ban.Enabled || tgId <= 0)
+            return false;
+
+        return _bans.Inspect(
+            new BanProbe(null, null, TgId: tgId),
+            DateTime.UtcNow,
+            learn: false).Banned;
     }
 
     /// <summary>
@@ -844,9 +860,10 @@ public sealed partial class GameNetHost
         }
 
         // Номер аккаунта — постоянный: запись всегда тегируется им, чтобы /unban потом
-        // нашёл её без отдельной истории.
+        // нашёл её без отдельной истории. Telegram владельца — тоже постоянный ключ.
+        var banTgId = TgLinks?.Of(accountId)?.TgId ?? 0;
         var record = _bans.Add(
-            new BanProbe(nick, ip?.ToString(), devices.FirstOrDefault(), accountId),
+            new BanProbe(nick, ip?.ToString(), devices.FirstOrDefault(), accountId, banTgId),
             duration,
             reason,
             bannedBy ?? player?.Name ?? LobbySession.ServerPlayerName,

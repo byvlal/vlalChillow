@@ -71,6 +71,12 @@ public sealed class WebPanelHost : IDisposable
     /// <summary>Привязки «игрок ↔ Telegram». Общие с игровым хостом.</summary>
     private readonly TgLinks _tgLinks;
 
+    /// <summary>Доверенные IP и заявки на подтверждение. Общие с игровым хостом.</summary>
+    private readonly LoginGuard _loginGuard;
+
+    /// <summary>Настройки сайта: приватность и уведомления, переживают смену браузера.</summary>
+    private readonly SiteSettingsStore _siteSettings;
+
     /// <summary>Имя бота для ссылок <c>t.me/…?start=код</c>.</summary>
     private readonly BotIdentity _bot;
 
@@ -108,7 +114,8 @@ public sealed class WebPanelHost : IDisposable
         AdminStore? adminStore = null,
         BotKeyStore? botKey = null,
         TgLinks? tgLinks = null,
-        BotIdentity? botIdentity = null)
+        BotIdentity? botIdentity = null,
+        LoginGuard? loginGuard = null)
     {
         _server = server;
         _config = server.Web;
@@ -129,6 +136,16 @@ public sealed class WebPanelHost : IDisposable
 
         // Привязки: файл рядом с паролями админов, чтобы бэкап auth/ забирал и их.
         _tgLinks = tgLinks ?? new TgLinks(Path.Combine(authDirectory, "tg-links.json"));
+
+        // Защита нового IP: доверенные адреса и заявки тоже в auth/, рядом с привязками.
+        _loginGuard = loginGuard ?? new LoginGuard(authDirectory);
+        Console.WriteLine($"[login] хранилище: {_loginGuard.Directory}");
+
+        // Настройки сайта — в том же auth/, чтобы один бэкап забирал личность,
+        // привязки и личные настройки.
+        _siteSettings = new SiteSettingsStore(Path.Combine(authDirectory, "site-settings.json"));
+        Console.WriteLine(
+            $"[settings] хранилище: {_siteSettings.Path} (в памяти {_siteSettings.Count} игроков)");
         _bot = botIdentity
             ?? new BotIdentity(Path.Combine(authDirectory, "tgbot", "bot.json"));
         _adminSessions = new AdminSessions(
@@ -197,6 +214,10 @@ public sealed class WebPanelHost : IDisposable
                 AvatarById = AvatarOfPlayer,
                 // Публичный профиль: тот же кэш, но без требования сессии.
                 PublicAvatarById = CachedAvatarOfPlayer,
+                // Есть ли публичная картинка: списки не показывают спрятанный аватар.
+                HasPublicAvatar = HasPublicAvatarOfPlayer,
+                // Админке картинка нужна независимо от публичной настройки.
+                HasAvatar = id => _avatars.Has(id),
 
                 // Картинки и музыка: /api/art?u=... — только домен вики Standoff 2.
                 Art = _art,
@@ -204,8 +225,11 @@ public sealed class WebPanelHost : IDisposable
                 // Привязка Telegram: без неё комнату не создать и в игру не попасть.
                 // Тестовая фича test.noTelegramBinding снимает это и на сайте.
                 TgLinks = _tgLinks,
+                LoginGuard = _loginGuard,
+                SiteSettings = _siteSettings,
                 TestNoTelegramBinding = () =>
                     (_host?.CurrentConfig ?? _server).Test.NoTelegramBinding,
+                IsTelegramBanned = tgId => _host?.IsTelegramBanned(tgId) ?? false,
                 Bot = _bot,
                 LoginCodeFor = ShadowCodeFor,
 
@@ -308,6 +332,12 @@ public sealed class WebPanelHost : IDisposable
     /// <summary>Ключ бота — тот же объект, что проверяет <c>/api/bot/*</c>.</summary>
     public BotKeyStore BotKey => _botKey;
 
+    /// <summary>Доверенные IP и заявки — тот же объект, что проверяет игра.</summary>
+    public LoginGuard LoginGuard => _loginGuard;
+
+    /// <summary>Настройки сайта — тот же объект, что читают публичные страницы.</summary>
+    public SiteSettingsStore SiteSettings => _siteSettings;
+
     /// <summary>
     /// Поднять панель. Провал бинда — не катастрофа: возвращаем <c>false</c> и причину,
     /// игра продолжает работать (спека: панель не должна мешать серверу, и наоборот).
@@ -327,8 +357,11 @@ public sealed class WebPanelHost : IDisposable
 
         // Прогрев арта: один раз в фоне. Не скачалось — докачается по запросу
         // игрока, поэтому падение CDN не мешает сайту подняться.
-        var artUrls = WebPanelRouter.ExtractArtUrls(_indexHtml());
-        Console.WriteLine($"[art] в странице {artUrls.Count} ссылок на вики");
+        var artUrls = WebPanelRouter.ExtractArtUrls(_indexHtml())
+            .Concat(ModeArtCatalog.AllUrls())
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        Console.WriteLine($"[art] в странице и каталоге {artUrls.Count} ссылок на вики");
         _ = Task.Run(() => _art.PrefetchAsync(artUrls, _tickCts.Token));
 
         _tickLoop = Task.Run(() => TickLoopAsync(_tickCts.Token));
@@ -666,12 +699,16 @@ public sealed class WebPanelHost : IDisposable
                 {
                     if (player.Id <= 0 || player.Left || !seen.Add(player.Id))
                         continue;
+                    if (_siteSettings.Get(player.Id).HideOnline)
+                        continue;
                     WriteOnlinePlayer(writer, player.Id, player.Nick, room.Number, player.Team);
                 }
             }
             foreach (var (id, nick) in ListOnlinePlayers())
             {
                 if (id <= 0 || !seen.Add(id))
+                    continue;
+                if (_siteSettings.Get(id).HideOnline)
                     continue;
                 WriteOnlinePlayer(writer, id, nick, 0, "");
             }
@@ -701,6 +738,9 @@ public sealed class WebPanelHost : IDisposable
         writer.WriteBoolean("admin", _host?.IsAdminLive(id) ?? _server.IsAdmin(id));
         writer.WriteNumber("room", room);
         writer.WriteString("team", team);
+        // Аватар — только если он есть на диске и игрок не спрятал его настройками.
+        writer.WriteBoolean("hasAvatar",
+            _avatars.Has(id) && !_siteSettings.Get(id).HideAvatar);
         writer.WriteEndObject();
     }
 
@@ -824,6 +864,10 @@ public sealed class WebPanelHost : IDisposable
 
     /// <summary>Аватар из кэша без привязки к лобби — для публичного профиля.</summary>
     private byte[]? CachedAvatarOfPlayer(int playerId) => _avatars.TryRead(playerId);
+
+    /// <summary>Есть ли у игрока картинка, которую не запрещено показывать чужим.</summary>
+    private bool HasPublicAvatarOfPlayer(int playerId) =>
+        _avatars.Has(playerId) && !_siteSettings.Get(playerId).HideAvatar;
 
     /// <summary>Кэш аватаров: лобби пишет сюда при входе.</summary>
     public AvatarCache Avatars => _avatars;

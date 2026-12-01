@@ -30,7 +30,10 @@ public sealed class WebPanelRouterTests
         Func<RoomDescriptor, string?>? onCreated = null,
         string basePath = "",
         TgLinks? tgLinks = null,
-        bool noTelegramBinding = false)
+        // Тесты комнат проверяют комнаты, а не привязку: без флага каждый из них
+        // упирался бы в need_tg. Саму привязку проверяют UnlinkedPlayerGetsNeedTg,
+        // LinkedPlayerCreatesRoomWithoutTheFlag и TgLinkPolicyTests.
+        bool noTelegramBinding = true)
     {
         rooms = new RoomRegistry();
         return new WebPanelRouter(
@@ -166,7 +169,7 @@ public sealed class WebPanelRouterTests
     [Fact]
     public void UnlinkedPlayerGetsNeedTg()
     {
-        var router = NewRouter(out var rooms, tgLinks: NewLinks());
+        var router = NewRouter(out var rooms, tgLinks: NewLinks(), noTelegramBinding: false);
 
         var response = router.Route(Post("/api/rooms", """{"mode":"2v2"}""", asPlayer: 1000));
 
@@ -180,7 +183,7 @@ public sealed class WebPanelRouterTests
     {
         var links = NewLinks();
         Assert.True(links.TryBind(1000, 777_000_111, "тест", out var error), error);
-        var router = NewRouter(out _, tgLinks: links);
+        var router = NewRouter(out _, tgLinks: links, noTelegramBinding: false);
 
         var response = router.Route(Post("/api/rooms", """{"mode":"2v2"}""", asPlayer: 1000));
 

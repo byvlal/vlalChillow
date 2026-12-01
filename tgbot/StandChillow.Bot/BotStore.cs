@@ -160,6 +160,30 @@ public sealed partial class BotStore : IDisposable
         return reader.Read() ? ReadBinding(reader) : null;
     }
 
+    /// <summary>
+    /// Привязка по игроку: кому слать заявку «подтверди новый IP». Игрок один,
+    /// поэтому возвращаем первую (в базе не может быть двух Telegram на аккаунт).
+    /// </summary>
+    public UserBinding? FindByPlayer(int playerId)
+    {
+        if (playerId <= 0)
+            return null;
+
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT telegram_id, player_id, nick, session_token,
+                   created_utc, updated_utc
+            FROM users
+            WHERE player_id = $player
+            LIMIT 1;
+            """;
+        command.Parameters.AddWithValue("$player", playerId);
+
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? ReadBinding(reader) : null;
+    }
+
     public void Upsert(
         long telegramId, int playerId, string nick, string sessionToken)
     {

@@ -18,12 +18,14 @@ public readonly record struct BanProbe(
     string? Nick,
     string? Ip,
     string? Device = null,
-    int PublicId = 0);
+    int PublicId = 0,
+    long TgId = 0);
 
 /// <summary>По какому ключу сработал бан.</summary>
 public enum BanMatchKind
 {
     None,
+    Telegram,
     UserId,
     Ip,
     PublicId,
@@ -76,6 +78,7 @@ public sealed class BanRegistry
     private readonly Dictionary<string, BanRecord> _byIp = new(StringComparer.Ordinal);
     private readonly Dictionary<string, BanRecord> _byDevice = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<int, BanRecord> _byPublicId = new();
+    private readonly Dictionary<long, BanRecord> _byTg = new();
 
     /// <summary>Вызывается после изменения набора — сюда навешивается запись на диск.</summary>
     public Action? Changed { get; set; }
@@ -117,7 +120,8 @@ public sealed class BanRegistry
             probe.Nick,
             BanRecord.NormalizeIp(probe.Ip),
             probe.Device,
-            probe.PublicId);
+            probe.PublicId,
+            probe.TgId);
 
         lock (_gate)
         {
@@ -192,15 +196,18 @@ public sealed class BanRegistry
         var ip = BanRecord.NormalizeIp(probe.Ip);
         if (nick.Length == 0
             && ip.Length == 0
-            && (!ByDevice || device.Length == 0))
-            throw new ArgumentException("нужен ник, IP или устройство", nameof(probe));
+            && (!ByDevice || device.Length == 0)
+            && probe.TgId <= 0)
+            throw new ArgumentException("нужен ник, IP, устройство или Telegram", nameof(probe));
 
         lock (_gate)
         {
             PruneLocked(nowUtc);
 
             BanRecord? record = null;
-            if (ByDevice && device.Length > 0 && _byDevice.TryGetValue(device, out var byDevice))
+            if (probe.TgId > 0 && _byTg.TryGetValue(probe.TgId, out var byTg))
+                record = byTg;
+            else if (ByDevice && device.Length > 0 && _byDevice.TryGetValue(device, out var byDevice))
                 record = byDevice;
             else if (ip.Length > 0 && _byIp.TryGetValue(ip, out var byIp))
                 record = byIp;
@@ -281,6 +288,9 @@ public sealed class BanRegistry
 
             if (probe.PublicId != 0)
                 IndexPublicIdLocked(record, probe.PublicId);
+
+            if (probe.TgId > 0)
+                IndexTgLocked(record, probe.TgId);
 
             record.Reason = reason.Trim();
             record.BannedBy = string.IsNullOrWhiteSpace(bannedBy) ? "Server" : bannedBy.Trim();
@@ -426,6 +436,7 @@ public sealed class BanRegistry
             _byIp.Clear();
             _byDevice.Clear();
             _byPublicId.Clear();
+            _byTg.Clear();
 
             foreach (var record in records)
             {
@@ -436,6 +447,7 @@ public sealed class BanRegistry
                 record.Aliases ??= new List<string>();
                 record.MatchIds ??= new List<int>();
                 record.Devices ??= new List<string>();
+                record.TgIds ??= new List<long>();
                 record.Nick = ServerConfig.NormalizeNick(record.Nick);
                 if (record.Nick.Length == 0)
                     record.Nick = record.Ips.FirstOrDefault() ?? "?";
@@ -463,6 +475,11 @@ public sealed class BanRegistry
                     .Distinct()
                     .ToList();
 
+                record.TgIds = record.TgIds
+                    .Where(id => id > 0)
+                    .Distinct()
+                    .ToList();
+
                 _records.Add(record);
                 _byNick[record.Nick] = record;
 
@@ -484,6 +501,9 @@ public sealed class BanRegistry
 
                 foreach (var publicId in record.MatchIds)
                     _byPublicId[publicId] = record;
+
+                foreach (var tgId in record.TgIds)
+                    _byTg[tgId] = record;
             }
 
             PruneLocked(DateTime.UtcNow);
@@ -494,7 +514,14 @@ public sealed class BanRegistry
     {
         matchKind = BanMatchKind.None;
 
-        // userId — самый сильный ключ: не зависит ни от ника, ни от IP.
+        // Telegram — самый сильный ключ: аккаунт можно сменить, Telegram ID — нет.
+        if (probe.TgId > 0 && _byTg.TryGetValue(probe.TgId, out var byTg))
+        {
+            matchKind = BanMatchKind.Telegram;
+            return byTg;
+        }
+
+        // userId — следующий: не зависит ни от ника, ни от IP.
         if (ByDevice)
         {
             var device = BanRecord.NormalizeDevice(probe.Device);
@@ -582,11 +609,20 @@ public sealed class BanRegistry
             learned = true;
         }
 
+        // Telegram — достоверный ключ: он приходит из привязки аккаунта, а не из пакета.
+        if (probe.TgId > 0 && !record.TgIds.Contains(probe.TgId))
+        {
+            record.TgIds.Add(probe.TgId);
+            _byTg[probe.TgId] = record;
+            learned = true;
+        }
+
         return learned;
     }
 
     private static string Describe(BanMatchKind kind) => kind switch
     {
+        BanMatchKind.Telegram => "Telegram",
         BanMatchKind.UserId => "userId",
         BanMatchKind.Ip => "IP",
         BanMatchKind.PublicId => "id",
@@ -610,6 +646,7 @@ public sealed class BanRegistry
         DropIndex(_byIp, record);
         DropIndex(_byDevice, record);
         DropIndex(_byPublicId, record);
+        DropIndex(_byTg, record);
         if (notify)
             NotifyChanged();
     }
@@ -626,6 +663,12 @@ public sealed class BanRegistry
             index.Remove(key);
     }
 
+    private static void DropIndex(Dictionary<long, BanRecord> index, BanRecord record)
+    {
+        foreach (var key in index.Where(kv => ReferenceEquals(kv.Value, record)).Select(kv => kv.Key).ToList())
+            index.Remove(key);
+    }
+
     private void IndexPublicIdLocked(BanRecord record, int publicId)
     {
         if (publicId == 0)
@@ -634,6 +677,16 @@ public sealed class BanRegistry
         if (!record.MatchIds.Contains(publicId))
             record.MatchIds.Add(publicId);
         _byPublicId[publicId] = record;
+    }
+
+    private void IndexTgLocked(BanRecord record, long tgId)
+    {
+        if (tgId <= 0)
+            return;
+
+        if (!record.TgIds.Contains(tgId))
+            record.TgIds.Add(tgId);
+        _byTg[tgId] = record;
     }
 
     private void NotifyChanged()

@@ -54,6 +54,10 @@ public sealed partial class WebPanelRouter
                     break;
                 if (banned?.Invoke(row.Id) == true)
                     continue;
+                // Скрытая статистика убирает игрока и из рейтинга: иначе таблица
+                // показывала бы ровно те цифры, которые он спрятал в профиле.
+                if (_options.SiteSettings?.Get(row.Id).HideStats == true)
+                    continue;
 
                 written++;
                 writer.WriteStartObject();
@@ -62,6 +66,8 @@ public sealed partial class WebPanelRouter
                 writer.WriteString("nick", row.Nick);
                 writer.WriteString("displayId", custom?.Invoke(row.Id) ?? row.Id.ToString(CultureInfo.InvariantCulture));
                 writer.WriteBoolean("admin", admin?.Invoke(row.Id) == true);
+                writer.WriteBoolean("hasAvatar",
+                    _options.HasPublicAvatar?.Invoke(row.Id) ?? false);
                 writer.WriteNumber("kills", row.Kills);
                 writer.WriteNumber("deaths", row.Deaths);
                 writer.WriteNumber("kd", PlayerStatsStore.Kd(row));
