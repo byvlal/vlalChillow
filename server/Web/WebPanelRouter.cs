@@ -4,6 +4,7 @@ using System.Text.Json;
 using StandChillow.LanServer.Auth;
 using StandChillow.LanServer.Bans;
 using StandChillow.LanServer.Config;
+using StandChillow.LanServer.Net;
 using StandChillow.LanServer.Net.Lobby;
 using StandChillow.LanServer.Net.Match.Kernel;
 using StandChillow.LanServer.Reports;
@@ -545,8 +546,12 @@ public sealed partial class WebPanelRouter
             return banned;
 
         // Привязка Telegram — до всего остального: без неё играть нельзя, и человек
-        // должен увидеть «привяжи», а не «тебя нет в лобби».
-        if (_options.TgLinks is { } tgLinks && !tgLinks.IsLinked(session.PlayerId))
+        // должен увидеть «привяжи», а не «тебя нет в лобби». Тестовая фича
+        // test.noTelegramBinding снимает требование и здесь, и в лобби.
+        if (TgLinkPolicy.IsRequired(
+                _options.TestNoTelegramBinding?.Invoke() ?? false,
+                linksConfigured: _options.TgLinks is not null)
+            && !_options.TgLinks!.IsLinked(session.PlayerId))
             return TgRequired(session);
 
         CreateRoomRequest? parsed;
@@ -722,6 +727,13 @@ public sealed class WebPanelRouterOptions
     /// сервер без бота) и игра работает как раньше.
     /// </summary>
     public TgLinks? TgLinks { get; init; }
+
+    /// <summary>
+    /// Живой <c>test.noTelegramBinding</c>: <c>true</c> — комнату можно создать без
+    /// привязки Telegram. Читается на каждый запрос, поэтому правка конфига
+    /// действует без перезапуска.
+    /// </summary>
+    public Func<bool>? TestNoTelegramBinding { get; init; }
 
     /// <summary>Имя бота и ссылки <c>t.me/…?start=код</c>.</summary>
     public BotIdentity? Bot { get; init; }

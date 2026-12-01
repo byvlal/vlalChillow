@@ -210,6 +210,7 @@ public sealed class ConfigMigrationTests : IDisposable
         Assert.Contains("\"test\": {", text);
         Assert.Contains("\"noAdminPassword\": false", text);
         Assert.Contains("\"autoMegaAdmin\": false", text);
+        Assert.Contains("\"noTelegramBinding\": false", text);
         Assert.Contains("ЗАПРЕЩЕНО ВКЛЮЧАТЬ", text);
         Assert.Contains("// шапка", text);
         Assert.Contains("\"port\": 8080", text);
@@ -219,6 +220,7 @@ public sealed class ConfigMigrationTests : IDisposable
         Assert.True(ServerConfig.TryLoad(path, out var cfg, out var error), error);
         Assert.False(cfg.Test.NoAdminPassword);
         Assert.False(cfg.Test.AutoMegaAdmin);
+        Assert.False(cfg.Test.NoTelegramBinding);
         Assert.True(cfg.IsMegaId(1_000_000));
         Assert.True(cfg.IsAdmin(500000));
     }
@@ -230,7 +232,8 @@ public sealed class ConfigMigrationTests : IDisposable
         {
           "test": {
             "noAdminPassword": true,
-            "autoMegaAdmin": true
+            "autoMegaAdmin": true,
+            "noTelegramBinding": true
           },
           "admin": { "ids": [ 500000 ], "megaIds": [ 1000000 ] }
         }
@@ -243,6 +246,7 @@ public sealed class ConfigMigrationTests : IDisposable
         Assert.True(ServerConfig.TryLoad(path, out var cfg, out var error), error);
         Assert.True(cfg.Test.NoAdminPassword);
         Assert.True(cfg.Test.AutoMegaAdmin);
+        Assert.True(cfg.Test.NoTelegramBinding);
     }
 
     [Fact]

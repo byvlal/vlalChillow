@@ -206,7 +206,7 @@ internal static partial class ConfigMigration
         block.Append(rootIndent).Append("// !!! ЗАПРЕЩЕНО ВКЛЮЧАТЬ НА БОЕВОМ СЕРВЕРЕ !!!").Append(newline);
         block.Append(rootIndent).Append("// Только отдельный тестовый сервер. Включишь на боевом —").Append(newline);
         block.Append(rootIndent).Append("// любой игрок получит мега-админку и снесёт конфиг, баны и админов.").Append(newline);
-        block.Append(rootIndent).Append("// Оба флага по умолчанию false. Панель их не редактирует.").Append(newline);
+        block.Append(rootIndent).Append("// Все флаги по умолчанию false. Панель их не редактирует.").Append(newline);
         block.Append(rootIndent).Append("\"test\": {").Append(newline);
         block.Append(rootIndent).Append("  // вход в панель и команды без личного пароля;").Append(newline);
         block.Append(rootIndent).Append("  // НИКОГДА не включать на боевом сервере.").Append(newline);
@@ -214,7 +214,11 @@ internal static partial class ConfigMigration
         block.Append(newline);
         block.Append(rootIndent).Append("  // аккаунту без админки выдаётся мега-админка;").Append(newline);
         block.Append(rootIndent).Append("  // НИКОГДА не включать на боевом сервере.").Append(newline);
-        block.Append(rootIndent).Append("  \"autoMegaAdmin\": false").Append(newline);
+        block.Append(rootIndent).Append("  \"autoMegaAdmin\": false,").Append(newline);
+        block.Append(newline);
+        block.Append(rootIndent).Append("  // игра и сайт без привязки Telegram;").Append(newline);
+        block.Append(rootIndent).Append("  // НИКОГДА не включать на боевом сервере.").Append(newline);
+        block.Append(rootIndent).Append("  \"noTelegramBinding\": false").Append(newline);
         block.Append(rootIndent).Append('}');
 
         var updated = Apply(span, new List<Edit>
@@ -255,7 +259,8 @@ internal static partial class ConfigMigration
             return false;
         }
 
-        message = "добавлена секция test: noAdminPassword=false, autoMegaAdmin=false"
+        message = "добавлена секция test: noAdminPassword=false, autoMegaAdmin=false, "
+                  + "noTelegramBinding=false"
                   + (backup.Length > 0 ? $" (копия: {backup})" : "");
         return true;
     }

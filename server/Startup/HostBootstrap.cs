@@ -156,13 +156,17 @@ public static class HostBootstrap
         var advertiseIp = LanInterfacePicker.PickLanBindAddress();
         Console.WriteLine($"[config] файл: {ServerConfig.LastLoadedPath}");
         Console.WriteLine($"[config] админы (id): {serverConfig.DescribeAdmins()}");
-        if (serverConfig.Test.NoAdminPassword || serverConfig.Test.AutoMegaAdmin)
+        if (serverConfig.Test.NoAdminPassword
+            || serverConfig.Test.AutoMegaAdmin
+            || serverConfig.Test.NoTelegramBinding)
         {
             var testFlags = new List<string>();
             if (serverConfig.Test.NoAdminPassword)
                 testFlags.Add("панель входит без пароля и без экрана входа");
             if (serverConfig.Test.AutoMegaAdmin)
                 testFlags.Add("аккаунт без админки получает мега-права");
+            if (serverConfig.Test.NoTelegramBinding)
+                testFlags.Add("игра и сайт работают без привязки Telegram");
             Console.WriteLine(
                 "[config] ВНИМАНИЕ: ТЕСТОВЫЙ РЕЖИМ — " + string.Join(", ", testFlags) +
                 ". НИКОГДА не включать на боевом сервере!");
