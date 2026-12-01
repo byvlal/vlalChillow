@@ -138,7 +138,10 @@ public sealed partial class GameMatchHost
         var winTeamProps = BuildWinTeamProps(winner, mvpNr, mvpCode);
         var duel = IsDuelRoom(room);
         var roomProps = duel
-            ? BuildDuelRoundEndRoomProps(nowSec, winner, scoreTr, scoreCt, winTeamProps)
+            ? BuildDuelRoundEndRoomProps(
+                nowSec, winner, scoreTr, scoreCt, winTeamProps,
+                // #27: gold C2=101 Duration matches the pause this mode actually uses.
+                durationSec: RoundEndPauseFor(room).TotalSeconds)
             : IsAlliesRoom(room)
                 ? BuildAlliesRoundEndRoomProps(
                     nowSec, winner, scoreTr, scoreCt, coLossesTr, coLossesCt, winTeamProps,
