@@ -11,10 +11,10 @@ namespace StandChillow.LanServer.Tests;
 public sealed class TgLinkPolicyTests
 {
     [Theory]
-    [InlineData(linksConfigured: true, noTelegramBinding: false, true)]
-    [InlineData(linksConfigured: true, noTelegramBinding: true, false)]
-    [InlineData(linksConfigured: false, noTelegramBinding: false, false)]
-    [InlineData(linksConfigured: false, noTelegramBinding: true, false)]
+    [InlineData(true, false, true)]   // привязки есть, фича выключена — нужна
+    [InlineData(true, true, false)]   // фича включена — не нужна
+    [InlineData(false, false, false)] // привязок нет вовсе — не нужна
+    [InlineData(false, true, false)]  // и с фичей тоже
     public void BindingIsRequiredOnlyWhenConfiguredAndNotDisabledByTestFeature(
         bool linksConfigured, bool noTelegramBinding, bool expected)
     {
