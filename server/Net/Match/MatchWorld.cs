@@ -225,8 +225,9 @@ public static class MatchC2States
     /// </summary>
     public const byte DeathMatchPreWarmup = 11;
     /// <summary>
-    /// DeathMatch / TDM live after WarmUp — phone gold C2=<c>30</c> + <c>Time</c> deadline
-    /// (<c>/tmp/tdm-probe.log</c>). Team scores via room <c>TrScore</c>/<c>CtScore</c> per kill.
+    /// DeathMatch / TDM live after WarmUp — phone gold C2=<c>30</c> + <c>Time</c> anchor
+    /// + <c>Duration</c> (300 s) (<c>probe-tdm-captures</c>). Team scores via room
+    /// <c>TrScore</c>/<c>CtScore</c> per kill.
     /// </summary>
     public const byte DeathMatchLive = 30;
     /// <summary>
@@ -704,6 +705,38 @@ public static class MatchSceneManagers
     /// <c>ff 00 06 00 0b ChatManager ff</c>. Non-Duel keeps <see cref="ChatManagerObjectId"/> = 7.
     /// </summary>
     public const short DuelChatManagerObjectId = 6;
+
+    /// <summary>
+    /// RadarManager scene id in DeathMatch/TDM. Phone TDM gold
+    /// (<c>probe-tdm-captures</c>, 2026-12-01, Favelas) puts RadarManager on <b>4</b> —
+    /// not 6 as in the other modes: TDM bootstrap carries five managers only
+    /// (see <see cref="DeathMatchBootstrap"/>).
+    /// </summary>
+    public const short DeathMatchRadarManagerObjectId = 4;
+
+    /// <summary>ChatManager scene id in DeathMatch/TDM (phone TDM gold: <b>5</b>).</summary>
+    public const short DeathMatchChatManagerObjectId = 5;
+
+    /// <summary>
+    /// DeathMatch/TDM bootstrap — the phone-gold five: three RPC helpers, RadarManager (4),
+    /// ChatManager (5). <b>No</b> WeaponDropManager / GrenadeManager / BombManager.
+    /// </summary>
+    /// <remarks>
+    /// Gold <c>probe-tdm-captures</c> (2026-12-01 18:00, C0=DeathMatch, Favelas) sends exactly
+    /// these five CreateWorldObject frames after every join, with fus tags F8/F9/FA/F7/FF.
+    /// The dedicated host used to bootstrap all eight managers here too (with drop catalogs on
+    /// 4/5 and Radar on 6) — a TDM client then had drop/bomb managers it never expects in this
+    /// mode, which is the «не инициализировано» class of client errors. Radar/chat ids also
+    /// differ per mode; do not use the global constants on TDM.
+    /// </remarks>
+    public static readonly Entry[] DeathMatchBootstrap =
+    [
+        new(1, "GameRpcHelper", 0xF8),
+        new(2, "NextLevelVoteRpcHelper", 0xF9),
+        new(3, "WaitForNextGameRpcHelper", 0xFA),
+        new(DeathMatchRadarManagerObjectId, "RadarManager", 0xF7),
+        new(DeathMatchChatManagerObjectId, "ChatManager", 0xFF),
+    ];
 
     /// <summary>
     /// Wire type name for T-side pawn CreateWorldObject — length-prefixed <c>Tr_Tr</c>

@@ -25,19 +25,21 @@ internal static class MatchChatDelivery
 {
     /// <summary>
     /// Rpc на ChatManager — id=7 в обычных режимах, id=6 в дуэли (там телефон сажает
-    /// ChatManager на освободившийся слот RadarManager, см.
-    /// <see cref="MatchSceneManagers.DuelChatManagerObjectId"/>).
+    /// ChatManager на освободившийся слот RadarManager) и id=5 в DeathMatch/TDM
+    /// (золотая проба: helpers 1–3, Radar=4, Chat=5).
     /// </summary>
-    public static bool IsChatRpc(short objectId, bool duel = false) =>
+    public static bool IsChatRpc(short objectId, bool duel = false, bool deathMatch = false) =>
         objectId == MatchSceneManagers.ChatManagerObjectId
-        || (duel && objectId == MatchSceneManagers.DuelChatManagerObjectId);
+        || (duel && objectId == MatchSceneManagers.DuelChatManagerObjectId)
+        || (deathMatch && objectId == MatchSceneManagers.DeathMatchChatManagerObjectId);
 
     /// <summary>
     /// Rpc, которые нельзя дропать отстающему пиру: чат катки и BombManager
     /// (plant / defuse / explode). Остальное тем же опкодом — косметика (позы, эффекты).
     /// </summary>
-    public static bool IsStructuralRpc(short objectId, bool duel = false) =>
-        IsChatRpc(objectId, duel) || objectId == MatchFlowTestParams.BombManagerObjectId;
+    public static bool IsStructuralRpc(short objectId, bool duel = false, bool deathMatch = false) =>
+        IsChatRpc(objectId, duel, deathMatch)
+        || objectId == MatchFlowTestParams.BombManagerObjectId;
 
     /// <summary>
     /// Почему серверное сообщение не дошло ни до одного пира — честная строка в журнал.

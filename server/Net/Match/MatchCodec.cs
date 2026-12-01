@@ -943,10 +943,12 @@ public static class MatchCodec
     /// is a per-call value the client tolerates (gold used 1/2, our relayed client RPCs use 3); we send
     /// the host's <c>rpc=1</c> convention. Same wire layout as any WorldObjectRpc — not a capture replay.
     /// </summary>
-    public static byte[] BuildRadarManagerDeathRefreshRpc(int serverTime) =>
+    public static byte[] BuildRadarManagerDeathRefreshRpc(
+        int serverTime,
+        short objectId = MatchSceneManagers.RadarManagerObjectId) =>
         BuildWorldObjectRpc(
             serverTime,
-            objectId: MatchSceneManagers.RadarManagerObjectId,
+            objectId: objectId,
             rpcId: 1,
             gaaTarget: 3,
             field: 7,

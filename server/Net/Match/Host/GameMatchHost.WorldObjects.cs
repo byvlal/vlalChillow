@@ -253,7 +253,8 @@ public sealed partial class GameMatchHost
             // 20260723_030750_1117 / 20260723_030756_1126). Lobby OpChat never sees these —
             // execute slash commands (/set start, …) via host callback when present.
             // Slash: do NOT fan-out the command text to other peers (private Server feedback).
-            if (MatchChatDelivery.IsChatRpc(parsed.ObjectId, IsDuelRoom(st.Room))
+            if (MatchChatDelivery.IsChatRpc(
+                    parsed.ObjectId, IsDuelRoom(st.Room), IsDeathMatchRoom(st.Room))
                 && TryDecodeChatManagerText(parsed.Payload, out var chatText))
             {
                 var chatActorName = ResolveActorName(st.Room, st.ActorNr);
@@ -494,8 +495,10 @@ public sealed partial class GameMatchHost
             // a message nobody ever sees (MatchChatDelivery). Everything else stays droppable.
             var isBombManagerRpc = parsed.ObjectId == MatchFlowTestParams.BombManagerObjectId;
             var duelRpcRoom = IsDuelRoom(st.Room);
-            var isChatManagerRpc = MatchChatDelivery.IsChatRpc(parsed.ObjectId, duelRpcRoom);
-            var n = MatchChatDelivery.IsStructuralRpc(parsed.ObjectId, duelRpcRoom)
+            var tdmRpcRoom = IsDeathMatchRoom(st.Room);
+            var isChatManagerRpc = MatchChatDelivery.IsChatRpc(
+                parsed.ObjectId, duelRpcRoom, tdmRpcRoom);
+            var n = MatchChatDelivery.IsStructuralRpc(parsed.ObjectId, duelRpcRoom, tdmRpcRoom)
                 ? BroadcastInitReadyCritical(
                     st.Room, echo, tag: "match_tx_WorldObjectRpc", except: exceptSender)
                 : BroadcastInitReadyExcept(

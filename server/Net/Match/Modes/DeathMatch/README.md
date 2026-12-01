@@ -11,17 +11,22 @@
 No bomb, no prep phase, no multi-round wipe (that is Ranked2v2 / Allies). One continuous round;
 players respawn (new `CreateWorldObject`) after each death.
 
-### C2 phase machine (phone gold `/tmp/tdm-probe.log`)
+### C2 phase machine (phone gold `probe-tdm-captures`, 2026-12-01 + `/tmp/tdm-probe.log`)
 
 | C2  | MatchC2States           | Meaning                                                                 |
 |-----|-------------------------|------------------------------------------------------------------------|
-| 10  | `WaitingPlayers`        | Room open, waiting for both teams.                                      |
-| 11  | `DeathMatchPreWarmup`   | Phone freeforall (~40s gold); **dedicated skips** → WarmUp when both ready. |
-| 21  | `WarmUp`                | `_startingDuration` — phone gold ≈**3s** (RX#2192→#2383). **Not** 30s.  |
-| 30  | `DeathMatchLive`        | Continuous TDM (~5min gold). Room `TrScore`/`CtScore` bump per kill.    |
-| 200 | `DeathMatchEnded`       | End bag: `FinalWinTeam`{isDraw,isGiveUp,team}, `MvpPlayer`, `FinalPlayers?`, `Time`. |
-| 201 | `FinalHud`              | Match WIN/LOSE screen (reads `FinalWinTeam`).                           |
+| 10  | `WaitingPlayers`        | Room open, waiting for both teams. Bag is only `{C2}`.                  |
+| 11  | `DeathMatchPreWarmup`   | Phone freeforall (40s gold). **Dedicated skips it** — auto-start goes 10 → 21. |
+| 21  | `WarmUp`                | `_startingDuration` — gold **3s**. Bag `{Time, Duration=3, C2}`.        |
+| 30  | `DeathMatchLive`        | Continuous TDM **300s**. `{Time, Duration=300, C2}`; scores per kill.   |
+| 200 | `DeathMatchEnded`       | `{Time, Duration=3, FinalWinTeam{isDraw,isGiveUp,team}, MvpPlayer, FinalPlayers, C2}`. |
+| 201 | `FinalHud`              | Match WIN/LOSE screen. Bag `{Time, Duration=6, C2}` — no `FinalPlayers`. |
 | 255 | `MatchTeardown`         | Post-FinalHud teardown, then disconnect.                               |
+
+`Time` is a **fresh anchor ≈ now** (server seconds), not a deadline; the phase length is
+`Duration` (Double, seconds). The 2.07 client builds its countdown from `Duration` — TDM was the
+only mode that omitted it, which is why every phase showed **00:00** (same class as issue #27
+for Duel/Allies).
 
 No C2=22 on TDM (that is Defuse `_roundStartingTime`). Long lock on C2=21 was a host miswire.
 
@@ -81,9 +86,28 @@ gold vs `latest.log` at every kill, the **only** master-authored packet the old 
 
 Because gold sends the radar refresh on **every** death (host-killer and guest-killer alike) it is
 part of the master death authoring, not a side effect of `field=5`. `AuthorDeathMatchDeath` now
-TX it (via `MatchCodec.BuildRadarManagerDeathRefreshRpc`, our RadarManager scene id
-`MatchSceneManagers.RadarManagerObjectId`=6 — clients already RX radar RPCs on id=6) in gold order:
+TX it (via `MatchCodec.BuildRadarManagerDeathRefreshRpc`, object id resolved per room —
+`DeathMatchRadarManagerObjectId`=4 in TDM, 6 elsewhere) in gold order:
 `Destroy → radar7 → team score → death → radar7`. Codec builder, not a blob replay.
+
+### Bootstrap — five scene managers (phone gold `probe-tdm-captures`)
+
+TDM gold sends exactly **five** `CreateWorldObject` scene managers after every join:
+
+| Id | Type | fus | Frame len |
+|----|------|-----|-----------|
+| 1 | `GameRpcHelper` | 0xF8 | 29 |
+| 2 | `NextLevelVoteRpcHelper` | 0xF9 | 38 |
+| 3 | `WaitForNextGameRpcHelper` | 0xFA | 40 |
+| 4 | `RadarManager` | 0xF7 | 28 |
+| 5 | `ChatManager` | 0xFF | 27 |
+
+There is **no** `WeaponDropManager`, `GrenadeManager` or `BombManager` in TDM, and radar/chat use
+ids 4/5 (not 6/7 as in the other modes). The dedicated host used to bootstrap all eight managers
+here too — a TDM client then had drop/bomb managers it never expects in this mode (`«не
+инициализировано»` class of errors). See `MatchSceneManagers.DeathMatchBootstrap`; chat RPCs and
+the master death radar refresh resolve the same per-room ids (`SceneChatObjectId` /
+`SceneRadarObjectId`).
 
 **Open gap if this is insufficient:** should the victim view still not engage, the remaining
 difference is the **damage authority model** — in gold the master computes lethality/HP from the
@@ -150,9 +174,11 @@ Grep the next run: `grep -E '\[tdm-death\]|\[tdm-buy\]' latest.log`.
 - **`FinalPlayers`** — phone gold serializes a `ByteArray` of actor numbers; the same shape is
   confirmed by the Duel FinalHud capture (`MATCH_DUEL_PROBE.md`: `01 02 03 04`) and is what the
   client reads to build the results table. Omitting it makes the client throw
-  «Can't retrive final players, is empty» and show an empty scoreboard, so the FinalHud
-  (`C2=201`) and the TDM end bag now carry it. The richer per-player summary is still unknown —
-  only the actor list is sent, never invented fields.
+  «Can't retrive final players, is empty» and show an empty scoreboard. Gold carries it in the
+  **C2=200 end bag** (`bytes[4]` on the four players), and C2=201 has only `{Time, Duration, C2}`
+  — the dedicated host mirrors that now (it used to send the list at 201 instead). The list is
+  the fighting players' actor numbers; the dedicated host actor (spectator) is excluded. The
+  richer per-player summary is still unknown — only the actor list is sent, never invented fields.
 - **Free buy / economy** — TDM money model not captured here; host does not push `money` in TDM
   (Ranked pushes `RoundStartMoney`). Left unimplemented until gold shows the buy semantics.
 
