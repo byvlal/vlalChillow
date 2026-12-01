@@ -150,25 +150,82 @@ public sealed class Match207BootstrapTests
     }
 
     /// <summary>
-    /// WeaponDropManager / GrenadeManager catalogs are exactly the gold 51 ids
-    /// (gold len=88/85 CreateWorldObject). 89 (Hands) and 101 must stay out.
+    /// WeaponDropManager / GrenadeManager catalogs in non-Duel modes: <b>52</b> ids,
+    /// phone len 89/86 (captures/chat.zip, captures.zip). <c>101</c> is the last entry,
+    /// after <c>102</c>; <c>89</c> (Hands) stays out.
     /// </summary>
     [Fact]
     public void DropCatalog_MatchesGoldPhoneManagerPayload()
     {
-        Assert.Equal(51, MatchSceneManagers.DropCatalogIds.Length);
+        Assert.Equal(52, MatchSceneManagers.DropCatalogIds.Length);
         Assert.DoesNotContain((byte)89, MatchSceneManagers.DropCatalogIds);
-        Assert.DoesNotContain((byte)101, MatchSceneManagers.DropCatalogIds);
-        Assert.Equal(102, MatchSceneManagers.DropCatalogIds[^1]);
+        Assert.Equal(101, MatchSceneManagers.DropCatalogIds[^1]);
+        Assert.Equal(102, MatchSceneManagers.DropCatalogIds[^2]);
 
         var payload = MatchCodec.BuildDropCatalogPayload(MatchSceneManagers.DropCatalogIds);
-        var cwo = MatchCodec.BuildCreateWorldObject(
+        var weaponDrop = MatchCodec.BuildCreateWorldObject(
             9829, WorldObjectKind.SceneManager, objectId: 4, "WeaponDropManager",
             fusTag: 0xFC, ownerActorNr: null, trailingPayload: payload);
+        var grenade = MatchCodec.BuildCreateWorldObject(
+            9829, WorldObjectKind.SceneManager, objectId: 5, "GrenadeManager",
+            fusTag: 0xFD, ownerActorNr: null, trailingPayload: payload);
 
-        Assert.Equal(88, cwo.Length);
-        Assert.Equal(51, System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(
+        Assert.Equal(89, weaponDrop.Length);
+        Assert.Equal(86, grenade.Length);
+        Assert.Equal(52, System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(
             payload.AsSpan(0, 4)));
+    }
+
+    /// <summary>
+    /// Duel cuts the drop catalog to <b>49</b> ids (no 100/101/102) — phone len 86/83.
+    /// Two independent real-client sessions: captures/duel.zip (16.11) and the 2026-12-01 probe.
+    /// </summary>
+    [Fact]
+    public void DuelDropCatalog_MatchesPhoneShortenedPayload()
+    {
+        Assert.Equal(49, MatchSceneManagers.DuelDropCatalogIds.Length);
+        Assert.Equal(95, MatchSceneManagers.DuelDropCatalogIds[^1]);
+        Assert.Equal(
+            MatchSceneManagers.DropCatalogIds[..49],
+            MatchSceneManagers.DuelDropCatalogIds);
+
+        var payload = MatchCodec.BuildDropCatalogPayload(MatchSceneManagers.DuelDropCatalogIds);
+        var weaponDrop = MatchCodec.BuildCreateWorldObject(
+            9829, WorldObjectKind.SceneManager, objectId: 4, "WeaponDropManager",
+            fusTag: 0xFC, ownerActorNr: null, trailingPayload: payload);
+        var grenade = MatchCodec.BuildCreateWorldObject(
+            9829, WorldObjectKind.SceneManager, objectId: 5, "GrenadeManager",
+            fusTag: 0xFD, ownerActorNr: null, trailingPayload: payload);
+
+        Assert.Equal(86, weaponDrop.Length);
+        Assert.Equal(83, grenade.Length);
+        Assert.Equal(49, System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(
+            payload.AsSpan(0, 4)));
+    }
+
+    /// <summary>
+    /// Duel has no RadarManager, so the phone host puts ChatManager on the freed id <b>6</b>
+    /// (<c>ff 00 06 00 0b ChatManager ff</c> — captures/duel.zip and the 2026-12-01 probe).
+    /// Non-Duel keeps id 7.
+    /// </summary>
+    [Fact]
+    public void DuelChatManager_UsesRadarSlotId()
+    {
+        Assert.Equal(7, MatchSceneManagers.ChatManagerObjectId);
+        Assert.Equal(6, MatchSceneManagers.DuelChatManagerObjectId);
+
+        var duelChat = MatchCodec.BuildCreateWorldObject(
+            9829, WorldObjectKind.SceneManager,
+            objectId: MatchSceneManagers.DuelChatManagerObjectId,
+            "ChatManager", fusTag: 0xFF);
+
+        var r = Open(duelChat, MatchOpcode.CreateWorldObject);
+        var decoded = MatchCodec.ParseCreateWorldObjectBody(r);
+        Assert.Equal(WorldObjectKind.SceneManager, decoded.Kind);
+        Assert.Equal(MatchSceneManagers.DuelChatManagerObjectId, decoded.ObjectId);
+        Assert.Equal("ChatManager", decoded.TypeName);
+        Assert.Equal(0xFF, decoded.FusTag);
+        Assert.Equal(0, r.Remaining);
     }
 
     private static LobbyReader Open(byte[] packet, MatchOpcode expectedOpcode)

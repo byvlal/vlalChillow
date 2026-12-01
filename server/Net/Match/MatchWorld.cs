@@ -651,19 +651,37 @@ public static class MatchSceneManagers
     /// Weapon/grenade drop catalogs (byte item ids) observed on phone host WeaponDropManager / GrenadeManager.
     /// Rebuilt as int32 count + id bytes — same structure, not a memcpy of the packet.
     /// <para>
-    /// Exactly <b>51</b> ids, same list for both managers — gold
-    /// <c>20261111_074258_058_match_rx014_CreateWorldObject_len88.bin</c> /
-    /// <c>..._059_match_rx015_CreateWorldObject_len85.bin</c> (phone host, len 88/85).
-    /// <c>89</c> (Hands — not droppable) and <c>101</c> must not be here: an earlier list carried
-    /// them and emitted 53 ids (len 90/87), i.e. two stale entries and a different tail order.
+    /// <b>52</b> ids, same list for both managers — phone host (OnePlus 13, real client), captures
+    /// <c>chat.zip</c> / <c>captures.zip</c>: <c>WeaponDropManager</c> len <b>89</b>,
+    /// <c>GrenadeManager</c> len <b>86</b>. The tail is <c>91,92,93,94,95,100,102,101</c> —
+    /// <c>101</c> is the <b>last</b> entry, after <c>102</c>. A list without it emitted 51 ids
+    /// (len 88/85) and the client's drop manager stayed uninitialized.
+    /// <c>89</c> (Hands — not droppable) stays out.
+    /// </para>
+    /// <para>
+    /// Duel uses a shorter catalog — see <see cref="DuelDropCatalogIds"/>.
     /// </para>
     /// </summary>
     public static readonly byte[] DropCatalogIds =
     [
         11, 12, 13, 15, 16, 17, 18, 32, 33, 34, 35, 36, 37, 42, 43, 44, 45, 46, 47, 48, 49,
         51, 52, 53, 54, 62, 63, 64, 65, 70, 71, 72, 73, 75, 77, 78, 79, 80, 81, 82, 83, 85,
-        86, 88, 91, 92, 93, 94, 95, 100, 102,
+        86, 88, 91, 92, 93, 94, 95, 100, 102, 101,
     ];
+
+    /// <summary>
+    /// Duel drop catalog — <b>49</b> ids, the first 49 of <see cref="DropCatalogIds"/>
+    /// (no <c>100</c>, no <c>101</c>, no <c>102</c>). Phone host in Duel cuts the tail:
+    /// <c>WeaponDropManager</c> len <b>86</b>, <c>GrenadeManager</c> len <b>83</b>.
+    /// <para>
+    /// Evidence — two independent RankedDuel sessions on a real client (OnePlus 13):
+    /// <c>captures/duel.zip</c> (Block, 20261116_0331…0338) and the 2026-12-01 Pipeline probe:
+    /// both <c>len 86/83</c>, both with count <c>0x31</c> = 49 and the list ending at <c>95</c>.
+    /// Sending the full 52 leaves the client's drop manager uninitialized (issue: duel-only
+    /// client errors «не инициализировано»).
+    /// </para>
+    /// </summary>
+    public static readonly byte[] DuelDropCatalogIds = DropCatalogIds[..49];
 
     public static readonly Entry[] Bootstrap =
     [
@@ -677,8 +695,16 @@ public static class MatchSceneManagers
         new(8, "BombManager", 0xFB),
     ];
 
-    /// <summary>Dedicated bootstrap ChatManager scene id (phone gold Create uses id=5; Dedik TX id=7).</summary>
+    /// <summary>Dedicated bootstrap ChatManager scene id for non-Duel modes.</summary>
     public const short ChatManagerObjectId = 7;
+
+    /// <summary>
+    /// ChatManager scene id in Duel. Duel has no RadarManager, so the phone host puts
+    /// ChatManager on the freed id <b>6</b> — both gold RankedDuel sessions
+    /// (<c>captures/duel.zip</c> 16.11 and the 2026-12-01 Pipeline probe) carry
+    /// <c>ff 00 06 00 0b ChatManager ff</c>. Non-Duel keeps <see cref="ChatManagerObjectId"/> = 7.
+    /// </summary>
+    public const short DuelChatManagerObjectId = 6;
 
     /// <summary>
     /// Wire type name for T-side pawn CreateWorldObject — length-prefixed <c>Tr_Tr</c>

@@ -205,8 +205,10 @@ public sealed partial class GameMatchHost
         SetHostProp(MatchRoomPropKeys.Avatar, LobbyVariant.FromBytes(avatarJpeg));
         SetHostProp(MatchRoomPropKeys.Ping, LobbyVariant.FromInt(0));
 
-        // 2) Scene managers (lens 25,34,36,86,83,24,23,23 — byte-matched to phone).
-        // Duel gold: no BombManager / no RadarManager (Chat stays dedicated id=7).
+        // 2) Scene managers — phone byte lengths: Duel 29,38,40,86,83,27;
+        // other modes …89,86,… (see MatchSceneManagers.DropCatalogIds / DuelDropCatalogIds).
+        // Duel gold: no BombManager / no RadarManager, shortened drop catalog,
+        // and ChatManager moves onto the freed RadarManager slot id=6.
         var duelBootstrap = IsDuelRoom(room);
         foreach (var mgr in MatchSceneManagers.Bootstrap)
         {
@@ -214,13 +216,17 @@ public sealed partial class GameMatchHost
                 && (mgr.Id == MatchFlowTestParams.BombManagerObjectId
                     || mgr.Id == MatchSceneManagers.RadarManagerObjectId))
                 continue;
+            var objectId = duelBootstrap && mgr.Id == MatchSceneManagers.ChatManagerObjectId
+                ? MatchSceneManagers.DuelChatManagerObjectId
+                : mgr.Id;
             byte[]? trailing = null;
             if (mgr.CatalogIds is { } ids)
-                trailing = MatchCodec.BuildDropCatalogPayload(ids);
+                trailing = MatchCodec.BuildDropCatalogPayload(
+                    duelBootstrap ? MatchSceneManagers.DuelDropCatalogIds : ids);
             var pkt = MatchCodec.BuildCreateWorldObject(
                 NextServerTime(),
                 WorldObjectKind.SceneManager,
-                mgr.Id,
+                objectId,
                 mgr.Name,
                 mgr.FusTag,
                 ownerActorNr: null,

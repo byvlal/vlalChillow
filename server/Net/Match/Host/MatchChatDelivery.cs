@@ -23,16 +23,21 @@ namespace StandChillow.LanServer.Net.Match.Host;
 /// </remarks>
 internal static class MatchChatDelivery
 {
-    /// <summary>Rpc на ChatManager (id=7) — текст чата катки.</summary>
-    public static bool IsChatRpc(short objectId) =>
-        objectId == MatchSceneManagers.ChatManagerObjectId;
+    /// <summary>
+    /// Rpc на ChatManager — id=7 в обычных режимах, id=6 в дуэли (там телефон сажает
+    /// ChatManager на освободившийся слот RadarManager, см.
+    /// <see cref="MatchSceneManagers.DuelChatManagerObjectId"/>).
+    /// </summary>
+    public static bool IsChatRpc(short objectId, bool duel = false) =>
+        objectId == MatchSceneManagers.ChatManagerObjectId
+        || (duel && objectId == MatchSceneManagers.DuelChatManagerObjectId);
 
     /// <summary>
     /// Rpc, которые нельзя дропать отстающему пиру: чат катки и BombManager
     /// (plant / defuse / explode). Остальное тем же опкодом — косметика (позы, эффекты).
     /// </summary>
-    public static bool IsStructuralRpc(short objectId) =>
-        IsChatRpc(objectId) || objectId == MatchFlowTestParams.BombManagerObjectId;
+    public static bool IsStructuralRpc(short objectId, bool duel = false) =>
+        IsChatRpc(objectId, duel) || objectId == MatchFlowTestParams.BombManagerObjectId;
 
     /// <summary>
     /// Почему серверное сообщение не дошло ни до одного пира — честная строка в журнал.
