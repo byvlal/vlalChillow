@@ -318,17 +318,17 @@ public sealed partial class GameMatchHost
     /// <summary>
     /// TX the master's <b>RadarManager</b> <c>Rpc(7)</c> full-radar/occlusion refresh to every
     /// init-ready peer (incl. the victim). Gold brackets each combat death with two of these — see
-    /// <see cref="MatchCodec.BuildRadarManagerDeathRefreshRpc"/>. On our host the RadarManager is the
-    /// bootstrap scene object <see cref="MatchSceneManagers.RadarManagerObjectId"/> (id=6); clients
-    /// already RX/relay radar RPCs on that id, so authoring on it is correct.
+    /// <see cref="MatchCodec.BuildRadarManagerDeathRefreshRpc"/>. The object id is the room's own
+    /// bootstrap id: <b>4</b> in DeathMatch/TDM (gold <c>probe-tdm-captures</c>), 6 elsewhere.
     /// </summary>
     private void BroadcastRadarManagerDeathRefresh(MatchRoom room, byte victimActorNr, string phase)
     {
-        var pkt = MatchCodec.BuildRadarManagerDeathRefreshRpc(NextServerTime());
+        var objectId = SceneRadarObjectId(room);
+        var pkt = MatchCodec.BuildRadarManagerDeathRefreshRpc(NextServerTime(), objectId);
         var n = BroadcastInitReady(room, pkt, tag: "match_tx_WorldObjectRpc");
         Console.WriteLine(
             $"[match-host] tdm-flow: master death → TX RadarManager Rpc(7) refresh ({phase}) " +
-            $"id={MatchSceneManagers.RadarManagerObjectId} victim={victimActorNr} → peers={n}");
+            $"id={objectId} victim={victimActorNr} → peers={n}");
     }
 
     /// <summary>Int-ish read of a client counter prop (Int or Byte); 0 for anything else.</summary>

@@ -209,8 +209,13 @@ public sealed partial class GameMatchHost
         // other modes …89,86,… (see MatchSceneManagers.DropCatalogIds / DuelDropCatalogIds).
         // Duel gold: no BombManager / no RadarManager, shortened drop catalog,
         // and ChatManager moves onto the freed RadarManager slot id=6.
+        // DeathMatch/TDM gold: five managers only (helpers + Radar=4 + Chat=5), no drop/bomb
+        // managers at all — see MatchSceneManagers.DeathMatchBootstrap.
         var duelBootstrap = IsDuelRoom(room);
-        foreach (var mgr in MatchSceneManagers.Bootstrap)
+        var managers = IsDeathMatchRoom(room) && !duelBootstrap
+            ? MatchSceneManagers.DeathMatchBootstrap
+            : MatchSceneManagers.Bootstrap;
+        foreach (var mgr in managers)
         {
             if (duelBootstrap
                 && (mgr.Id == MatchFlowTestParams.BombManagerObjectId
@@ -300,7 +305,7 @@ public sealed partial class GameMatchHost
         Console.WriteLine(
             $"[match-host] TX world bootstrap for joiner={joinerActorNr} " +
             $"(hostIdentity+avatar={avatarJpeg.Length}B " +
-            $"managers={(duelBootstrap ? "Duel(no Bomb/Radar)" : MatchSceneManagers.Bootstrap.Length.ToString())} " +
+            $"managers={(duelBootstrap ? "Duel(no Bomb/Radar)" : $"{managers.Length}{(IsDeathMatchRoom(room) ? "(tdm-gold)" : "")}")} " +
             $"C2={MatchHostActor.C2AfterManagers} " +
             $"host={MatchHostActor.ActorNr}/'{MatchHostActor.Name}' team=Spectator; " +
             $"INIT unlocked — await team SetProperty then joiner CreateWorldObject echo)");

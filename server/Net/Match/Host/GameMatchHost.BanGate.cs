@@ -224,8 +224,9 @@ public sealed partial class GameMatchHost
         try
         {
             var live = LiveChatActors(st.Room);
+            var chatObjectId = SceneChatObjectId(st.Room);
             foreach (var line in BanMessages.NoticeLines(record, DateTime.UtcNow))
-                SendCritical(peer, BuildServerChatPayload(line, st.ActorNr, live));
+                SendCritical(peer, BuildServerChatPayload(line, st.ActorNr, live, chatObjectId));
         }
         catch (Exception ex)
         {

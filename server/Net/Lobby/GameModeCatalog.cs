@@ -92,9 +92,19 @@ public static class GameModeCatalog
     /// (каталог дропа 49 id, ChatManager на id 6 — см.
     /// <see cref="StandChillow.LanServer.Net.Match.MatchSceneManagers.DuelDropCatalogIds"/>).
     /// </para>
+    /// <para>
+    /// <c>DeathMatch</c> разрешён: провод TDM сверен с телефоном-gold
+    /// (<c>probe-tdm-captures</c>, 2026-12-01) — фазы 21/30/200/201 с
+    /// <c>Time</c>+<c>Duration</c>, золотой бутстрап из пяти менеджеров
+    /// (helpers 1–3, Radar=4, Chat=5), смерти/респавн и чат на id=5.
+    /// См. <c>Net/Match/Modes/DeathMatch/README.md</c>.
+    /// </para>
     /// </summary>
     public static readonly HashSet<string> ImplementedModeIds =
-        new(StringComparer.Ordinal) { "Ranked2v2", "Ranked2v2Alt", "RankedDefuse", "Duel" };
+        new(StringComparer.Ordinal)
+        {
+            "Ranked2v2", "Ranked2v2Alt", "RankedDefuse", "Duel", "DeathMatch",
+        };
 
     public static bool IsImplemented(string gameModeId) =>
         ImplementedModeIds.Contains(gameModeId);

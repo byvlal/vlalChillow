@@ -105,7 +105,8 @@ public sealed partial class GameMatchHost
                         target,
                         StringComparison.OrdinalIgnoreCase))
                     continue;
-                if (SendCritical(p, BuildServerChatPayload(text, st.ActorNr, live)))
+                if (SendCritical(p, BuildServerChatPayload(
+                        text, st.ActorNr, live, SceneChatObjectId(room))))
                 {
                     sent++;
                     // Нашли адресата — второй раз в ту же комнату не шлём, иначе он
@@ -166,7 +167,7 @@ public sealed partial class GameMatchHost
     private int BroadcastServerChat(MatchRoom room, string text)
     {
         var live = LiveChatActors(room);
-        var duelChat = IsDuelRoom(room);
+        var chatObjectId = SceneChatObjectId(room);
         var n = 0;
         byte[]? sample = null;
         foreach (var (p, st) in _peers)
@@ -175,7 +176,7 @@ public sealed partial class GameMatchHost
                 continue;
             if (MatchWorldGate.HoldsTraffic(st.BootstrapSent, st.WorldReady))
                 continue;
-            var payload = BuildServerChatPayload(text, st.ActorNr, live, duelChat);
+            var payload = BuildServerChatPayload(text, st.ActorNr, live, chatObjectId);
             sample ??= payload;
             if (SendCritical(p, payload))
                 n++;
@@ -191,14 +192,13 @@ public sealed partial class GameMatchHost
     /// не сам получатель, текст с пометкой сервера.
     /// </summary>
     private byte[] BuildServerChatPayload(
-        string text, byte recipientActor, IReadOnlyCollection<byte> liveActors, bool duel = false) =>
+        string text, byte recipientActor, IReadOnlyCollection<byte> liveActors,
+        short? objectId = null) =>
         MatchCodec.BuildChatManagerText(
             NextServerTime(),
             MatchChatAuthor.Sign(text),
             MatchChatAuthor.PickServerVoice(recipientActor, liveActors, MatchHostActor.ActorNr),
-            objectId: duel
-                ? MatchSceneManagers.DuelChatManagerObjectId
-                : MatchSceneManagers.ChatManagerObjectId);
+            objectId: objectId ?? MatchSceneManagers.ChatManagerObjectId);
 
     /// <summary>
     /// У кого в комнате есть тело: таких авторов клиент рисует (буква C пробы /chattest).
@@ -404,7 +404,8 @@ public sealed partial class GameMatchHost
             }
             var target = final[0].State;
             // Автор — живой актор и не сам получатель: кадр от актора сервера клиент не рисует.
-            var payload = BuildServerChatPayload(text, target.ActorNr, LiveChatActors(room));
+            var payload = BuildServerChatPayload(
+                text, target.ActorNr, LiveChatActors(room), SceneChatObjectId(room));
             if (!SendCritical(final[0].Peer, payload))
                 return 0;
             Console.WriteLine(

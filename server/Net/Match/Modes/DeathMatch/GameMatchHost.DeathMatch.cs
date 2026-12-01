@@ -29,6 +29,54 @@ public sealed partial class GameMatchHost
     }
 
     /// <summary>
+    /// RadarManager scene id for this room: TDM gold bootstrap puts it on <b>4</b>, every other
+    /// mode on <see cref="MatchSceneManagers.RadarManagerObjectId"/> (6). The master death
+    /// refresh and the client's own radar RPCs must agree on the same object id.
+    /// </summary>
+    private short SceneRadarObjectId(MatchRoom room) =>
+        IsDeathMatchRoom(room)
+            ? MatchSceneManagers.DeathMatchRadarManagerObjectId
+            : MatchSceneManagers.RadarManagerObjectId;
+
+    /// <summary>ChatManager scene id for this room: TDM <b>5</b>, Duel <b>6</b>, else <b>7</b>.</summary>
+    private short SceneChatObjectId(MatchRoom room)
+    {
+        if (IsDuelRoom(room))
+            return MatchSceneManagers.DuelChatManagerObjectId;
+        return IsDeathMatchRoom(room)
+            ? MatchSceneManagers.DeathMatchChatManagerObjectId
+            : MatchSceneManagers.ChatManagerObjectId;
+    }
+
+    /// <summary>
+    /// TDM phase bag in the phone-gold shape: <c>Time</c> (anchor, server seconds),
+    /// <c>Duration</c> (phase length, seconds), extra props, then <c>C2</c> last.
+    /// </summary>
+    /// <remarks>
+    /// Gold <c>probe-tdm-captures</c> (2026-12-01): C2=11 <c>{Time 3075.631, Duration 40, C2}</c>,
+    /// C2=200 <c>{Time, Duration 3, FinalWinTeam, MvpPlayer, FinalPlayers, C2}</c>,
+    /// C2=201 <c>{Time, Duration 6, C2}</c>. <c>Time</c> is a fresh anchor (≈now), not a deadline,
+    /// and the 2.07 client uses <c>Duration</c> for its countdown — without it the timer reads
+    /// 00:00 (Duel/Allies already carried it; TDM was the only mode missing it).
+    /// </remarks>
+    internal static List<(string Key, LobbyVariant Value)> DeathMatchPhaseBag(
+        double nowSec,
+        TimeSpan duration,
+        byte c2,
+        IReadOnlyList<(string Key, LobbyVariant Value)>? extra = null)
+    {
+        var bag = new List<(string Key, LobbyVariant Value)>(4 + (extra?.Count ?? 0))
+        {
+            (MatchRoomPropKeys.Time, LobbyVariant.FromDouble(nowSec)),
+            (MatchRoomPropKeys.Duration, LobbyVariant.FromDouble(duration.TotalSeconds)),
+        };
+        if (extra is not null)
+            bag.AddRange(extra);
+        bag.Add((MatchRoomPropKeys.C2, LobbyVariant.FromByte(c2)));
+        return bag;
+    }
+
+    /// <summary>
     /// DeathMatch phase machine — branched away from <c>TickMatchFlowRoom</c> when C0=DeathMatch.
     /// </summary>
     private void TickDeathMatchFlowRoom(MatchRoom room)
@@ -83,7 +131,6 @@ public sealed partial class GameMatchHost
     {
         var nowSec = ServerTimeSeconds();
         var dur = DeathMatchFlowParams.Warmup;
-        var deadline = nowSec + dur.TotalSeconds;
         lock (_roomGate)
         {
             room.Flow.Phase = MatchFlowPhase.DeathMatchWarmup;
@@ -103,10 +150,8 @@ public sealed partial class GameMatchHost
         MatchHostSettings.DisarmStart(room);
 
         BroadcastRoomProps(room,
-        [
-            (MatchRoomPropKeys.Time, LobbyVariant.FromDouble(deadline)),
-            (MatchRoomPropKeys.C2, LobbyVariant.FromByte(MatchC2States.WarmUp)),
-        ]);
+            DeathMatchPhaseBag(nowSec, dur, MatchC2States.WarmUp),
+            reason: "tdm WarmUp");
         ClearFighterDeathFlags(room);
         Console.WriteLine(
             $"[match-host] tdm-flow: WarmUp C2={MatchC2States.WarmUp} " +
@@ -124,7 +169,6 @@ public sealed partial class GameMatchHost
     {
         var nowSec = ServerTimeSeconds();
         var dur = DeathMatchFlowParams.MatchDuration;
-        var deadline = nowSec + dur.TotalSeconds;
         lock (_roomGate)
         {
             room.Flow.Phase = MatchFlowPhase.DeathMatchLive;
@@ -139,10 +183,8 @@ public sealed partial class GameMatchHost
         }
 
         BroadcastRoomProps(room,
-        [
-            (MatchRoomPropKeys.Time, LobbyVariant.FromDouble(deadline)),
-            (MatchRoomPropKeys.C2, LobbyVariant.FromByte(MatchC2States.DeathMatchLive)),
-        ]);
+            DeathMatchPhaseBag(nowSec, dur, MatchC2States.DeathMatchLive),
+            reason: "tdm Live");
         Console.WriteLine(
             $"[match-host] tdm-flow: Live C2={MatchC2States.DeathMatchLive} " +
             $"dur={dur.TotalMinutes:0}min src=_deathMatchDuration/phone-gold≈300s " +
@@ -206,6 +248,7 @@ public sealed partial class GameMatchHost
         bool isDraw;
         byte winnerTeam;
         byte mvpNr;
+        byte[] finalPlayers;
         lock (_roomGate)
         {
             if (room.Flow.Phase is MatchFlowPhase.DeathMatchEnded
@@ -220,6 +263,15 @@ public sealed partial class GameMatchHost
                 ? (byte)MatchTeam.None
                 : scoreTr > scoreCt ? (byte)MatchTeam.Tr : (byte)MatchTeam.Ct;
             mvpNr = PickDeathMatchMvp(room);
+            // Gold FinalPlayers = the actor numbers of the players in the match (probe
+            // TDM capture: bytes[4] for actors 1..4 at C2=200, not at C2=201). The dedicated
+            // host actor is a spectator — never let it into the results table.
+            finalPlayers = room.Actors
+                .Where(a => a.Nr != MatchHostActor.ActorNr)
+                .Where(a => GetActorTeam(room, a.Nr) is MatchTeam.Tr or MatchTeam.Ct)
+                .Select(a => a.Nr)
+                .OrderBy(n => n)
+                .ToArray();
 
             room.Flow.Phase = MatchFlowPhase.DeathMatchEnded;
             room.Flow.PhaseEndsUtc = DateTime.UtcNow + DeathMatchFlowParams.EndBagHold;
@@ -234,16 +286,18 @@ public sealed partial class GameMatchHost
             (MatchFinalWinTeamKeys.Team, LobbyVariant.FromByte(winnerTeam)),
         };
         BroadcastRoomProps(room,
-        [
-            (MatchRoomPropKeys.Time, LobbyVariant.FromDouble(nowSec)),
-            (MatchRoomPropKeys.FinalWinTeam, LobbyVariant.FromProps(finalWinTeam)),
-            (MatchRoomPropKeys.MvpPlayer, LobbyVariant.FromByte(mvpNr)),
-            (MatchRoomPropKeys.C2, LobbyVariant.FromByte(MatchC2States.DeathMatchEnded)),
-        ]);
+            DeathMatchPhaseBag(nowSec, hold, MatchC2States.DeathMatchEnded,
+            [
+                (MatchRoomPropKeys.FinalWinTeam, LobbyVariant.FromProps(finalWinTeam)),
+                (MatchRoomPropKeys.MvpPlayer, LobbyVariant.FromByte(mvpNr)),
+                (MatchRoomPropKeys.FinalPlayers, LobbyVariant.FromBytes(finalPlayers)),
+            ]),
+            reason: $"tdm End ({reason})");
         Console.WriteLine(
             $"[match-host] tdm-flow: End C2={MatchC2States.DeathMatchEnded} reason={reason} " +
             $"TrScore={scoreTr} CtScore={scoreCt} isDraw={isDraw} winnerTeam={winnerTeam} " +
-            $"mvpPlayer={mvpNr} hold={hold.TotalSeconds:0}s src=phone-gold RX#18692→#18879");
+            $"mvpPlayer={mvpNr} finalPlayers=[{string.Join(" ", finalPlayers)}] " +
+            $"dur={hold.TotalSeconds:0}s src=phone-gold probe-tdm-captures");
 
         var winner = (MatchTeam)winnerTeam;
         var winSide = isDraw ? "DRAW" : winner == MatchTeam.Tr ? "ATTACK (T)" : "DEFENSE (CT)";
@@ -256,36 +310,27 @@ public sealed partial class GameMatchHost
         RecordMatchHistory(room, $"tdm-end {reason}");
     }
 
-    /// <summary>C2=201 FinalHud — phone gold RX#18879 {Time, C2=201}.</summary>
-    /// <remarks>
-    /// <c>FinalPlayers</c> обязателен: клиент строит по нему таблицу итогов и без него
-    /// падает с «Can't retrive final players, is empty», оставляя экран пустым.
-    /// </remarks>
+    /// <summary>
+    /// C2=201 FinalHud — phone TDM gold bag is <c>{Time, Duration=6, C2}</c>; <c>FinalPlayers</c>
+    /// already arrived in the C2=200 end bag (moving it here left the 200 bag incomplete and put
+    /// a key in 201 that gold never sends there).
+    /// </summary>
     private void EnterDeathMatchFinalHud(MatchRoom room)
     {
         var pause = DeathMatchFlowParams.FinalHudPause;
-        byte[] finalPlayers;
         lock (_roomGate)
         {
-            finalPlayers = room.Actors
-                .Select(a => a.Nr)
-                .OrderBy(n => n)
-                .ToArray();
             room.Flow.Phase = MatchFlowPhase.DeathMatchFinalHud;
             room.Flow.PhaseEndsUtc = DateTime.UtcNow + pause;
         }
 
         var nowSec = ServerTimeSeconds();
         BroadcastRoomProps(room,
-        [
-            (MatchRoomPropKeys.Time, LobbyVariant.FromDouble(nowSec)),
-            (MatchRoomPropKeys.FinalPlayers, LobbyVariant.FromBytes(finalPlayers)),
-            (MatchRoomPropKeys.C2, LobbyVariant.FromByte(MatchC2States.FinalHud)),
-        ]);
+            DeathMatchPhaseBag(nowSec, pause, MatchC2States.FinalHud),
+            reason: "tdm FinalHud");
         Console.WriteLine(
             $"[match-host] tdm-flow: FinalHud C2={MatchC2States.FinalHud} " +
-            $"FinalPlayers=[{string.Join(" ", finalPlayers.Select(b => b.ToString("X2")))}] " +
-            $"dur={pause.TotalSeconds:0}s src=phone-gold RX#18879→#18889 (match WIN/LOSE)");
+            $"dur={pause.TotalSeconds:0}s src=phone-gold probe-tdm-captures (match WIN/LOSE)");
     }
 
     /// <summary>C2=255 teardown — phone gold RX#18889 {C2=255} then disconnect. Terminal.</summary>
