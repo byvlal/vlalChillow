@@ -404,6 +404,8 @@ public sealed class PendingApprovalInfo
 {
     [JsonRequired] public string Token { get; set; } = "";
     [JsonRequired] public int PlayerId { get; set; }
+    /// <summary>Привязанный Telegram. 0 — сервер не знает, кому слать.</summary>
+    public long TgId { get; set; }
     [JsonRequired] public string Nick { get; set; } = "";
     [JsonRequired] public string Ip { get; set; } = "";
     [JsonRequired] public string Place { get; set; } = "";

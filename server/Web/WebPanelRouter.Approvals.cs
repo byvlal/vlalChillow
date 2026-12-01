@@ -58,6 +58,9 @@ public sealed partial class WebPanelRouter
                 writer.WriteStartObject();
                 writer.WriteString("token", item.Token);
                 writer.WriteNumber("playerId", item.PlayerId);
+                // Кому слать: база бота могла не знать о привязке, сделанной через
+                // сайт, поэтому источник истины — сервер, а не BotStore.
+                writer.WriteNumber("tgId", _options.TgLinks?.Of(item.PlayerId)?.TgId ?? 0);
                 writer.WriteString("nick", item.Nick);
                 writer.WriteString("ip", item.Ip);
                 writer.WriteString("place", item.Place);

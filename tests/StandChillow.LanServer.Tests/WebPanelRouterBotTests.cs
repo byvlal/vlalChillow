@@ -202,6 +202,8 @@ public sealed class WebPanelRouterBotTests : IDisposable
         Assert.Equal(200, list.Status);
         Assert.Contains(pending.Token, Body(list));
         Assert.Contains("198.51.100.7", Body(list));
+        // Бот может не знать привязку локально — сервер обязан сказать, кому слать.
+        Assert.Contains("\"tgId\":777000", Body(list));
 
         // Чужой Telegram знает токен, но нажать «да» всё равно не может.
         var foreign = router.Route(Post(
