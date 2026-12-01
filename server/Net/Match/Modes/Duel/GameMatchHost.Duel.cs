@@ -7,12 +7,13 @@ using StandChillow.LanServer.Net.Match.Modes.Duel;
 namespace StandChillow.LanServer.Net;
 
 /// <summary>
-/// Duel host flow — gold <c>MATCH_DUEL_PROBE.md</c> (<c>20260724_041*</c>):
-/// C2=10 → C2=11 FFA (~20s) → score wipe → C2=21 → per round
-/// ReCreate×2 → C2=22 (~5s freeze) → C2=31 combat → wipe → GameRpcHelper field=1 →
-/// C2=101 WinTeam → ~5s → next 22; first-to-8 → C2=201 FinalHud.
-/// No BombManager / C2=40. Forced <c>current_loadout</c> / round modifiers from
-/// <c>DuelConfig</c> dump (<c>DuelLoadouts</c>); modifier rounds omit loadout on wire.
+/// Duel host flow (gold <c>MATCH_DUEL_PROBE.md</c>): C2=10 → C2=21 → per round
+/// ReCreate×2 → C2=22 (5s freeze) → C2=31 combat → wipe → GameRpcHelper field=1 →
+/// C2=101 WinTeam → 5s → next 22; first-to-8 → C2=201 FinalHud.
+/// C2=11 (FFA prelude) is skipped, like 2v2. No BombManager / C2=40.
+/// Every C2 bag carries <c>Duration</c> (2.07 client timer — issue #27).
+/// Forced <c>current_loadout</c> from <c>DuelConfig</c> dump (<c>DuelLoadouts</c>);
+/// round modifiers are disabled until the numeric wire id is confirmed.
 /// </summary>
 public sealed partial class GameMatchHost
 {
@@ -79,19 +80,8 @@ public sealed partial class GameMatchHost
                 return;
         }
 
-        // Host-only combat safety timeout while wire stays on C2=31 (no Live Time TX).
-        if (phase == MatchFlowPhase.PurchasePhase)
-        {
-            if (DateTime.UtcNow < ends)
-                return;
-            Console.WriteLine(
-                "[match-host] duel: round host timeout elapsed, no wipe — " +
-                $"round continues on C2=31 until eliminate (PhaseEndsUtc={ends:O} " +
-                $"dur={DuelFlowParams.RoundDuration.TotalSeconds:0}s; no WinTeam published)");
-            PostServerDebugChat(
-                "таймаут хоста раунда, раунд продолжается на C2=31 до wipe");
-            return;
-        }
+        // C2=31 has no host deadline: the client counts 60s down to 00:01 and freezes
+        // there; the round ends only by a real wipe/death. Do not publish WinTeam on time.
 
         if (DateTime.UtcNow < ends)
             return;
@@ -99,10 +89,7 @@ public sealed partial class GameMatchHost
         switch (phase)
         {
             case MatchFlowPhase.WaitingPlayers:
-                EnterDuelPreWarmup(room);
-                break;
-            case MatchFlowPhase.AlliesPreWarmup:
-                WipeDuelFfaScores(room);
+                // Duel skips C2=11 (FFA prelude): go straight to C2=21, like 2v2.
                 EnterDuelWarmUp(room);
                 break;
             case MatchFlowPhase.Warmup:
@@ -142,22 +129,22 @@ public sealed partial class GameMatchHost
         EnterDuelPreStart(room);
     }
 
-    /// <summary>
-    /// C2=11 DeathMatchPreWarmup / FFA prelude — gold ≈20s wall, then score wipe → WarmUp.
-    /// </summary>
-    private void EnterDuelPreWarmup(MatchRoom room)
+    /// <summary>C2=21 WarmUp — 3s, then the first PreStart C2=22.</summary>
+    private void EnterDuelWarmUp(MatchRoom room)
     {
-        var dur = DuelFlowParams.PreWarmup;
+        var dur = DuelFlowParams.WarmUp;
         var ends = DefuseTimer.ArmDeadline(dur);
         var nowSec = ServerTimeSeconds();
         lock (_roomGate)
         {
-            room.Flow.Phase = MatchFlowPhase.AlliesPreWarmup;
+            room.Flow.Phase = MatchFlowPhase.Warmup;
             room.Flow.PhaseEndsUtc = ends;
             room.Flow.RoundIndex = 0;
             room.Flow.PendingEndReason = null;
             room.Flow.DeadActors.Clear();
             room.Flow.PendingCombatDestroy.Clear();
+            // C2=11 used to reset these before WarmUp. Duel skips C2=11 now, so the
+            // match-start reset lives here (also covers a rematch in the same room).
             room.Flow.RoundEndCommittedRound = 0;
             room.Flow.TeamsSwapped = false;
             room.Flow.ScoreTr = 0;
@@ -172,53 +159,13 @@ public sealed partial class GameMatchHost
         BroadcastRoomProps(room,
         [
             (MatchRoomPropKeys.Time, LobbyVariant.FromDouble(nowSec)),
-            (MatchRoomPropKeys.C2, LobbyVariant.FromByte(MatchC2States.DeathMatchPreWarmup)),
-        ], reason: "Duel PreWarmup C2=11");
+            (MatchRoomPropKeys.Duration, LobbyVariant.FromDouble(dur.TotalSeconds)),
+            (MatchRoomPropKeys.C2, LobbyVariant.FromByte(MatchC2States.WarmUp)),
+        ], reason: "Duel WarmUp C2=21");
         Console.WriteLine(
-            $"[match-host] duel: PreWarmup C2={MatchC2States.DeathMatchPreWarmup} " +
-            $"dur={dur.TotalSeconds:0}s (FFA; score wipe before WarmUp)");
-        PostServerDebugChat("FFA · C2=11");
-    }
-
-    /// <summary>
-    /// Gold: before C2=21 host resets kills/assists/death/score on all fighters (FFA wipe).
-    /// </summary>
-    private void WipeDuelFfaScores(MatchRoom room)
-    {
-        List<byte> fighters;
-        lock (_roomGate)
-        {
-            fighters = room.Actors
-                .Select(a => a.Nr)
-                .Where(nr => nr != MatchHostActor.ActorNr)
-                .Where(nr =>
-                {
-                    var t = GetActorTeam(room, nr);
-                    return t is MatchTeam.Tr or MatchTeam.Ct;
-                })
-                .ToList();
-            foreach (var nr in fighters)
-            {
-                room.ActorProps[(nr, MatchRoomPropKeys.Kills)] = LobbyVariant.FromInt(0);
-                room.ActorProps[(nr, MatchRoomPropKeys.Assists)] = LobbyVariant.FromInt(0);
-                room.ActorProps[(nr, MatchRoomPropKeys.Death)] = LobbyVariant.FromInt(0);
-                room.ActorProps[(nr, MatchRoomPropKeys.Score2)] = LobbyVariant.FromInt(0);
-                room.ActorProps[(nr, MatchRoomPropKeys.RoundKills)] = LobbyVariant.FromInt(0);
-            }
-        }
-
-        foreach (var nr in fighters)
-        {
-            BroadcastActorIntProp(room, nr, MatchRoomPropKeys.Kills, 0);
-            BroadcastActorIntProp(room, nr, MatchRoomPropKeys.Assists, 0);
-            BroadcastActorIntProp(room, nr, MatchRoomPropKeys.Death, 0);
-            BroadcastActorIntProp(room, nr, MatchRoomPropKeys.Score2, 0);
-            BroadcastActorIntProp(room, nr, MatchRoomPropKeys.RoundKills, 0);
-        }
-
-        Console.WriteLine(
-            $"[match-host] duel: FFA score wipe actors=[{string.Join(",", fighters)}] " +
-            "(kills/assists/death/score/round_kills → 0)");
+            $"[match-host] duel: WarmUp C2={MatchC2States.WarmUp} dur={dur.TotalSeconds:0}s " +
+            "(R1 only; C2=11 skipped)");
+        PostServerDebugChat("WarmUp");
     }
 
     private void BroadcastActorIntProp(MatchRoom room, byte actorNr, string key, int value)
@@ -228,38 +175,12 @@ public sealed partial class GameMatchHost
         BroadcastRoom(room, pkt, tag: "match_tx_SetProperty");
     }
 
-    /// <summary>C2=21 WarmUp — gold ≈3.1s then first PreStart C2=22.</summary>
-    private void EnterDuelWarmUp(MatchRoom room)
-    {
-        var dur = DuelFlowParams.WarmUp;
-        var ends = DefuseTimer.ArmDeadline(dur);
-        var nowSec = ServerTimeSeconds();
-        lock (_roomGate)
-        {
-            room.Flow.Phase = MatchFlowPhase.Warmup;
-            room.Flow.PhaseEndsUtc = ends;
-            room.Flow.RoundIndex = 0;
-            room.Flow.PendingEndReason = null;
-            room.Flow.DeadActors.Clear();
-            room.Flow.PendingCombatDestroy.Clear();
-        }
-        BroadcastRoomProps(room,
-        [
-            (MatchRoomPropKeys.Time, LobbyVariant.FromDouble(nowSec)),
-            (MatchRoomPropKeys.C2, LobbyVariant.FromByte(MatchC2States.WarmUp)),
-        ], reason: "Duel WarmUp C2=21");
-        Console.WriteLine(
-            $"[match-host] duel: WarmUp C2={MatchC2States.WarmUp} dur={dur.TotalSeconds:0}s " +
-            "(after FFA wipe; R1 only)");
-        PostServerDebugChat("WarmUp");
-    }
-
     /// <summary>
-    /// C2=22 freeze — gold: ReCreateSceneManager ×2, <c>Time == RoundStartTime ≈ now</c>,
-    /// Round + loadout or modifier bag. Host waits ~5s then C2=31.
-    /// Non-modifier: <c>current_loadout</c> + <c>current_round_modifier_id=null</c>.
-    /// Modifier: <c>current_round_modifier_id</c> + <c>used_round_modifier_ids</c>, omit loadout
-    /// (client applies definition <c>_loadout</c> from wire id — probe gold).
+    /// C2=22 freeze — ReCreateSceneManager ×2, <c>Time == RoundStartTime ≈ now</c>,
+    /// <c>Duration=5</c>, Round + loadout. Round modifiers are disabled
+    /// (<see cref="DuelLoadouts.ModifiersEnabled"/>): every round sends
+    /// <c>current_loadout</c> and <c>current_round_modifier_id=null</c>; the new client
+    /// reads that key as Int32 and we have not confirmed the numeric encoding yet.
     /// </summary>
     private void EnterDuelPreStart(MatchRoom room)
     {
@@ -291,7 +212,7 @@ public sealed partial class GameMatchHost
         BroadcastDuelReCreateSceneManagers(room);
         ResetDuelRoundKills(room);
         var nowSec = ServerTimeSeconds();
-        var props = BuildDuelFreezeRoomProps(nowSec, round, pick, usedMods);
+        var props = BuildDuelFreezeRoomProps(nowSec, dur.TotalSeconds, round, pick, usedMods);
         BroadcastRoomProps(room, props, reason: $"Duel freeze C2=22 round={round}");
         if (pick.HasModifier)
         {
@@ -346,11 +267,13 @@ public sealed partial class GameMatchHost
     }
 
     /// <summary>
-    /// Gold C2=22 bag keys. Modifier rounds omit <c>current_loadout</c>
-    /// (<c>MATCH_DUEL_PROBE.md</c> rounds 3/6/9).
+    /// C2=22 bag keys: Time, Duration, Round, RoundStartTime, loadout/modifier, C2.
+    /// With <see cref="DuelLoadouts.ModifiersEnabled"/> off no modifier is ever picked, so the
+    /// bag always carries <c>current_loadout</c> + <c>current_round_modifier_id=null</c>.
     /// </summary>
-    private static List<(string Key, LobbyVariant Value)> BuildDuelFreezeRoomProps(
+    internal static List<(string Key, LobbyVariant Value)> BuildDuelFreezeRoomProps(
         double nowSec,
+        double durationSec,
         int round,
         DuelLoadouts.RoundPick pick,
         IReadOnlyList<string> usedMods)
@@ -358,6 +281,7 @@ public sealed partial class GameMatchHost
         var props = new List<(string Key, LobbyVariant Value)>
         {
             (MatchRoomPropKeys.Time, LobbyVariant.FromDouble(nowSec)),
+            (MatchRoomPropKeys.Duration, LobbyVariant.FromDouble(durationSec)),
             (MatchRoomPropKeys.Round, LobbyVariant.FromInt(round)),
             (MatchRoomPropKeys.RoundStartTime, LobbyVariant.FromDouble(nowSec)),
         };
@@ -439,8 +363,10 @@ public sealed partial class GameMatchHost
     }
 
     /// <summary>
-    /// C2=31 combat — gold bag: <c>Time ≈ now</c>, <c>C2</c> only (no roster counts).
-    /// Stay until wipe / host timeout → C2=101.
+    /// C2=31 combat — bag: <c>Time ≈ now</c>, <c>Duration=60</c>, <c>C2</c>.
+    /// No host deadline: the 2.07 client counts the minute down to 00:01 and freezes there;
+    /// the round ends only by a real wipe/death (Duel has no bomb and the host cannot
+    /// resolve "most HP wins" on timeout).
     /// </summary>
     private void EnterDuelCombat(MatchRoom room)
     {
@@ -450,14 +376,13 @@ public sealed partial class GameMatchHost
             return;
 
         int round;
-        var roundDur = DuelFlowParams.RoundDuration;
-        var ends = DefuseTimer.ArmDeadline(roundDur);
+        var dur = DuelFlowParams.CombatDuration;
         lock (_roomGate)
         {
             round = room.Flow.RoundIndex;
             if (round < 1) round = 1;
             room.Flow.Phase = MatchFlowPhase.PurchasePhase;
-            room.Flow.PhaseEndsUtc = ends;
+            room.Flow.PhaseEndsUtc = DateTime.MaxValue;
             room.Flow.PendingEndReason = null;
             room.Flow.DeadActors.Clear();
             room.Flow.PendingCombatDestroy.Clear();
@@ -467,12 +392,13 @@ public sealed partial class GameMatchHost
         BroadcastRoomProps(room,
         [
             (MatchRoomPropKeys.Time, LobbyVariant.FromDouble(nowSec)),
+            (MatchRoomPropKeys.Duration, LobbyVariant.FromDouble(dur.TotalSeconds)),
             (MatchRoomPropKeys.C2, LobbyVariant.FromByte(MatchC2States.PurchasePhase)),
         ], reason: $"Duel combat C2=31 round={round}");
         Console.WriteLine(
             $"[match-host] duel: combat C2={MatchC2States.PurchasePhase} round={round} " +
-            $"Time={nowSec:0.###} hostRound={roundDur.TotalSeconds:0}s " +
-            "(stay on C2=31 until wipe / WinTeam 101; no plant 40)");
+            $"Time={nowSec:0.###} Duration={dur.TotalSeconds:0}s (no host deadline; " +
+            "client freezes at 00:01, round ends only by wipe)");
         PostServerDebugChat($"Live · раунд {round} · C2=31");
     }
 
@@ -511,6 +437,7 @@ public sealed partial class GameMatchHost
         BroadcastRoomProps(room,
         [
             (MatchRoomPropKeys.Time, LobbyVariant.FromDouble(nowSec)),
+            (MatchRoomPropKeys.Duration, LobbyVariant.FromDouble(pause.TotalSeconds)),
             (MatchRoomPropKeys.FinalPlayers, LobbyVariant.FromBytes(finalPlayers)),
             (MatchRoomPropKeys.FinalWinTeam, LobbyVariant.FromProps(finalWinTeam)),
             (MatchRoomPropKeys.C2, LobbyVariant.FromByte(MatchC2States.FinalHud)),
@@ -583,18 +510,21 @@ public sealed partial class GameMatchHost
     }
 
     /// <summary>
-    /// Gold C2=101 bag len≈119: Time, winner score only, WinTeam, C2 — no CoLosses.
+    /// C2=101 bag len≈119: Time, Duration (round-end pause), winner score only, WinTeam,
+    /// C2 — no CoLosses. 2.07 client needs <c>Duration</c> here too (issue #27).
     /// </summary>
     internal static List<(string Key, LobbyVariant Value)> BuildDuelRoundEndRoomProps(
         double nowSec,
         MatchTeam winner,
         int scoreTr,
         int scoreCt,
-        List<(string Key, LobbyVariant Value)> winTeamProps)
+        List<(string Key, LobbyVariant Value)> winTeamProps,
+        double durationSec = 5.0)
     {
         var props = new List<(string Key, LobbyVariant Value)>
         {
             (MatchRoomPropKeys.Time, LobbyVariant.FromDouble(nowSec)),
+            (MatchRoomPropKeys.Duration, LobbyVariant.FromDouble(durationSec)),
         };
         if (winner == MatchTeam.Tr)
             props.Add((MatchRoomPropKeys.TrScore, LobbyVariant.FromInt(scoreTr)));

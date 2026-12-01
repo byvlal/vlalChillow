@@ -422,27 +422,26 @@ public static class AlliesFlowParams
 }
 
 /// <summary>
-/// Duel — first-to-<see cref="MatchHostSettings.WinsNeeded"/> (default 8). Gold
-/// <c>MATCH_DUEL_PROBE.md</c> (<c>20260724_041*</c>): C2=11 FFA → wipe → C2=21 →
-/// C2=22 (~5s) → C2=31 combat → C2=101 WinTeam → C2=201 FinalHud. No bomb / C2=40.
+/// Duel — first-to-<see cref="MatchHostSettings.WinsNeeded"/> (default 8). C2=11 FFA is
+/// skipped: WaitingPlayers → C2=21 (3s) → C2=22 (5s) → C2=31 combat → C2=101 WinTeam →
+/// C2=201 FinalHud. No bomb / C2=40.
 /// </summary>
 public static class DuelFlowParams
 {
-    /// <summary>C2=11 FFA PreWarmup — gold stime Δ ≈ 20.0s.</summary>
-    public static readonly TimeSpan PreWarmup = TimeSpan.FromSeconds(20);
-    /// <summary>C2=21 WarmUp after FFA wipe — gold 21→22 ≈ 3.1s.</summary>
+    /// <summary>C2=21 WarmUp — 3s, then the first C2=22 freeze.</summary>
     public static readonly TimeSpan WarmUp = TimeSpan.FromSeconds(3);
-    /// <summary>C2=22 → C2=31 freeze — gold stime Δ ≈ 5.0–5.2s.</summary>
+    /// <summary>C2=22 → C2=31 freeze — Duel buy phase is 5s (2v2 uses 10s).</summary>
     public static readonly TimeSpan Freeze = TimeSpan.FromSeconds(5);
-    /// <summary>Silent pause after C2=101 — gold 101→22 / 101→201 ≈ 5.2s.</summary>
+    /// <summary>Silent pause after C2=101 — 101→22 / 101→201.</summary>
     public static readonly TimeSpan RoundEndPause = TimeSpan.FromSeconds(5);
-    /// <summary>Brief FinalHud (C2=201) before lobby return — gold 201→disconnect ≈2s; hold a few.</summary>
+    /// <summary>Brief FinalHud (C2=201) before lobby return.</summary>
     public static readonly TimeSpan FinalHudPause = TimeSpan.FromSeconds(3);
     /// <summary>
-    /// Host-only combat safety timeout while wire stays on C2=31 (eliminate ends earlier).
-    /// Reuses <see cref="MatchHostSettings.RoundDuration"/> (default 109s).
+    /// C2=31 countdown shown to the client — 60s (Duel round is one minute). The host does
+    /// <b>not</b> end the round by this clock: after 60s the client freezes at 00:01 and the
+    /// round stays live until a wipe / death. No host timeout, no WinTeam on time.
     /// </summary>
-    public static TimeSpan RoundDuration => MatchHostSettings.RoundDuration;
+    public static readonly TimeSpan CombatDuration = TimeSpan.FromSeconds(60);
     /// <summary>
     /// ReCreateSceneManager ×2 on every C2=22 — WeaponDrop=4, Grenade=5
     /// (Duel gold scene set has no BombManager / Radar).

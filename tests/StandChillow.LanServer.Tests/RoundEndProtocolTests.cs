@@ -1,6 +1,8 @@
 using StandChillow.LanServer.Net;
 using StandChillow.LanServer.Net.Lobby;
 using StandChillow.LanServer.Net.Match;
+using StandChillow.LanServer.Net.Match.Host;
+using StandChillow.LanServer.Net.Match.Modes.Duel;
 using Xunit;
 
 namespace StandChillow.LanServer.Tests;
@@ -59,6 +61,67 @@ public sealed class RoundEndProtocolTests
 
         AssertC2AndWinTeam(decoded.Props, MatchTeam.Tr);
         Assert.Equal(8, RequiredProp(decoded.Props, MatchRoomPropKeys.TrScore).Int);
+    }
+
+    /// <summary>
+    /// C2=22 bag for Duel: Duration and loadout, and — while modifiers are off — a null
+    /// <c>current_round_modifier_id</c> with no <c>used_round_modifier_ids</c> key.
+    /// </summary>
+    [Fact]
+    public void DuelFreezeBag_CarriesDurationAndNeverAModifierString()
+    {
+        var pick = new DuelLoadouts.RoundPick(
+            HasModifier: false,
+            Modifier: null,
+            ActiveLoadout: DuelLoadouts.Presets[0]);
+
+        var props = GameMatchHost.BuildDuelFreezeRoomProps(
+            nowSec: 42.5,
+            durationSec: DuelFlowParams.Freeze.TotalSeconds,
+            round: 3,
+            pick,
+            usedMods: []);
+
+        var duration = RequiredProp(props, MatchRoomPropKeys.Duration);
+        Assert.Equal(LobbyVariantKind.Double, duration.Kind);
+        Assert.Equal(5.0, duration.Double, precision: 6);
+
+        var modifier = RequiredProp(props, MatchRoomPropKeys.CurrentRoundModifierId);
+        Assert.Equal(LobbyVariantKind.Null, modifier.Kind);
+        Assert.DoesNotContain(
+            props, p => p.Key == MatchRoomPropKeys.UsedRoundModifierIds);
+        Assert.Single(props, p => p.Key == MatchRoomPropKeys.CurrentLoadout);
+    }
+
+    [Fact]
+    public void DuelRoundEnd_HasFiveSecondDuration()
+    {
+        var props = GameMatchHost.BuildDuelRoundEndRoomProps(
+            nowSec: 75,
+            winner: MatchTeam.Tr,
+            scoreTr: 8,
+            scoreCt: 6,
+            GameMatchHost.BuildWinTeamProps(MatchTeam.Tr, mvpNr: 2, mvpCode: 4),
+            durationSec: DuelFlowParams.RoundEndPause.TotalSeconds);
+
+        var duration = RequiredProp(props, MatchRoomPropKeys.Duration);
+        Assert.Equal(LobbyVariantKind.Double, duration.Kind);
+        Assert.Equal(5.0, duration.Double, precision: 6);
+    }
+
+    [Fact]
+    public void DuelField5_IsAlwaysRelayed()
+    {
+        Assert.True(DuelPawnDamageRelay.Relays(isLivingPawn: true));
+        Assert.True(DuelPawnDamageRelay.Relays(isLivingPawn: false));
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void DuelField5_AttributesOnlyLivingPawns(bool livingPawn, bool expected)
+    {
+        Assert.Equal(expected, DuelPawnDamageRelay.AttributesDamage(livingPawn));
     }
 
     private static (byte ActorNr, List<(string Key, LobbyVariant Value)> Props, LobbyReader Reader)

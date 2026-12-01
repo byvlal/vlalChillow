@@ -9,6 +9,16 @@ namespace StandChillow.LanServer.Net.Match.Modes.Duel;
 public static class DuelLoadouts
 {
     /// <summary>
+    /// Master switch for round modifiers. <b>Off</b> until the 2.07 client's numeric
+    /// <c>current_round_modifier_id</c> encoding is confirmed: the client reads that key as
+    /// Int32 while we still send the asset String id, which crashes with
+    /// <c>TryGetValue&lt;Int32&gt; ... actual String</c>. While false every round is a plain
+    /// preset and the wire carries <c>current_loadout</c> + <c>current_round_modifier_id=null</c>
+    /// only.
+    /// </summary>
+    public const bool ModifiersEnabled = false;
+
+    /// <summary>
     /// Modifier chance per scored round: Bernoulli p = 1/3.
     /// Matches DuelConfig <c>_roundsBetweenModifiers=3</c> on average (~one modifier every
     /// three rounds) without a fixed every-3rd schedule (probe rounds 3/6/9 are consistent
@@ -138,10 +148,13 @@ public static class DuelLoadouts
     /// Roll modifier (~1/3) then uniform among <see cref="EnabledModifiers"/>;
     /// otherwise random preset from the 23. Modifier rounds use the modifier's own loadout
     /// (probe omits <c>current_loadout</c> TX — client applies definition via wire id).
+    /// <see cref="ModifiersEnabled"/> is the master gate: while false this always returns a
+    /// plain preset (no modifier wire id is ever built).
     /// </summary>
     public static RoundPick RollRound(Random rng)
     {
-        if (EnabledModifiers.Count > 0 && rng.NextDouble() < ModifierChancePerRound)
+        if (ModifiersEnabled && EnabledModifiers.Count > 0
+            && rng.NextDouble() < ModifierChancePerRound)
         {
             var mod = EnabledModifiers[rng.Next(EnabledModifiers.Count)];
             return new RoundPick(HasModifier: true, Modifier: mod, ActiveLoadout: mod.Loadout);

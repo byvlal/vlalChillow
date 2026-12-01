@@ -421,10 +421,10 @@ public sealed partial class GameMatchHost
             {
                 // Attribution only for living fighter pawns — exclude WeaponDropManager (id=4)
                 // and other scene managers that also use field=5.
-                // Non-Duel modes: unchanged (relay always when living; attribution via shared path).
-                // Duel-only: still relay living pawns (WaitingPlayers warmup kills); drop field=5
-                // only after master Destroy removed the pawn (corpse HP spam); attribute via
-                // NoteDuelPawnDamage (FFA C2=11 + scored wipe phases).
+                // Every mode relays field=5 unconditionally: WeaponDropManager carries the
+                // weapon pickup on the same field, so dropping "non-pawn" RPCs left the
+                // dropped gun on the ground for everyone else (Duel desync). Duel only
+                // differs in the attribution call (NoteDuelPawnDamage).
                 bool isLivingPawn;
                 bool duelRoom;
                 lock (_roomGate)
@@ -435,9 +435,11 @@ public sealed partial class GameMatchHost
 
                 if (duelRoom)
                 {
-                    if (!isLivingPawn)
+                    // 2v2 parity: field=5 is always relayed (WeaponDropManager id=4 carries
+                    // the pickup); only damage attribution is pawn-gated.
+                    if (!DuelPawnDamageRelay.Relays(isLivingPawn))
                         dropRelay = true;
-                    else
+                    if (DuelPawnDamageRelay.AttributesDamage(isLivingPawn))
                         NoteDuelPawnDamage(
                             st.Room,
                             attackerActorNr: st.ActorNr,

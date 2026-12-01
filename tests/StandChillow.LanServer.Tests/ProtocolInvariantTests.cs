@@ -1,5 +1,6 @@
 using StandChillow.LanServer.Net.Match;
 using StandChillow.LanServer.Net.Match.Host;
+using StandChillow.LanServer.Net.Match.Modes.Duel;
 using Xunit;
 
 namespace StandChillow.LanServer.Tests;
@@ -44,13 +45,15 @@ public sealed class ProtocolInvariantTests
         Assert.Equal(expectedWins, wins);
     }
 
+    /// <summary>
+    /// Duel skips the phone-host C2=11 (FFA prelude), like 2v2: WaitingPlayers → C2=21.
+    /// </summary>
     [Fact]
-    public void DuelC2Ladder_MatchesTheGoldClientFlow()
+    public void DuelC2Ladder_SkipsFfaAndMatchesTheHostFlow()
     {
         byte[] ladder =
         [
             MatchC2States.WaitingPlayers,
-            MatchC2States.DeathMatchPreWarmup,
             MatchC2States.WarmUp,
             MatchC2States.WarmupWillFinish,
             MatchC2States.PurchasePhase,
@@ -58,6 +61,31 @@ public sealed class ProtocolInvariantTests
             MatchC2States.FinalHud,
         ];
 
-        Assert.Equal(new byte[] { 10, 11, 21, 22, 31, 101, 201 }, ladder);
+        Assert.Equal(new byte[] { 10, 21, 22, 31, 101, 201 }, ladder);
+        Assert.DoesNotContain(MatchC2States.DeathMatchPreWarmup, ladder);
+    }
+
+    [Fact]
+    public void DuelPhaseDurations_MatchTheModeRules()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(3), DuelFlowParams.WarmUp);
+        Assert.Equal(TimeSpan.FromSeconds(5), DuelFlowParams.Freeze);
+        // C2=31 countdown only: no host deadline, the round ends by wipe/death.
+        Assert.Equal(TimeSpan.FromSeconds(60), DuelFlowParams.CombatDuration);
+        Assert.Equal(TimeSpan.FromSeconds(5), DuelFlowParams.RoundEndPause);
+        Assert.Equal(TimeSpan.FromSeconds(3), DuelFlowParams.FinalHudPause);
+    }
+
+    [Fact]
+    public void DuelModifiers_AreDisabledUntilTheNumericWireIdIsConfirmed()
+    {
+        Assert.False(DuelLoadouts.ModifiersEnabled);
+
+        for (var i = 0; i < 500; i++)
+        {
+            var pick = DuelLoadouts.RollRound(Random.Shared);
+            Assert.False(pick.HasModifier);
+            Assert.Null(pick.Modifier);
+        }
     }
 }
