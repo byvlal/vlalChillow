@@ -114,7 +114,13 @@ public sealed class MatchChatDeliveryTests
         Assert.Contains("MatchChatAuthor.PickServerVoice(", host, StringComparison.Ordinal);
         Assert.Contains("MatchChatAuthor.Sign(text)", host, StringComparison.Ordinal);
         // Релей чужого чата: решение о критичности — из той же политики, автор байтом как пришёл.
-        Assert.Contains("MatchChatDelivery.IsStructuralRpc(parsed.ObjectId, duelRpcRoom)", worldObjects, StringComparison.Ordinal);
+        // Флаги режима передаются рядом: в TDM ChatManager живёт на id=5 (не 7).
+        Assert.Contains(
+            "MatchChatDelivery.IsStructuralRpc(parsed.ObjectId, duelRpcRoom, tdmRpcRoom)",
+            worldObjects,
+            StringComparison.Ordinal);
+        Assert.Contains("MatchChatDelivery.IsChatRpc(", worldObjects, StringComparison.Ordinal);
+        Assert.Contains("tdmRpcRoom = IsDeathMatchRoom(st.Room)", worldObjects, StringComparison.Ordinal);
         Assert.Contains("parsed.RpcId,", worldObjects, StringComparison.Ordinal);
     }
 
