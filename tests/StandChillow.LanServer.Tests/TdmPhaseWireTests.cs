@@ -1,3 +1,4 @@
+using System.Reflection;
 using StandChillow.LanServer.Net;
 using StandChillow.LanServer.Net.Lobby;
 using StandChillow.LanServer.Net.Match;
@@ -143,6 +144,31 @@ public sealed class TdmPhaseWireTests
         Assert.False(MatchChatDelivery.IsChatRpc(
             MatchSceneManagers.DeathMatchChatManagerObjectId));
         Assert.True(MatchChatDelivery.IsChatRpc(MatchSceneManagers.ChatManagerObjectId));
+    }
+
+    /// <summary>
+    /// Досрочный конец TDM с сайта ставит общий MatchOver. Раньше TDM-цикл выходил
+    /// на этой фазе, не вызывая общий обработчик, и комната висела до TTL (3 минуты).
+    /// </summary>
+    [Fact]
+    public void TdmEarlyFinish_FiresLobbyReturn_InsteadOfWaitingForTtl()
+    {
+        using var host = new GameMatchHost("tdm-room-end", port: 0);
+        var room = host.TryCreatePanelRoom(
+            "room#1", "DeathMatch", "Favelas", displayNumber: 1, displayName: "test");
+        Assert.NotNull(room);
+
+        room!.Flow.Phase = MatchFlowPhase.MatchOver;
+        room.Flow.PhaseEndsUtc = DateTime.UtcNow.AddSeconds(-1);
+        room.Flow.LobbyReturnPending = true;
+
+        var tick = typeof(GameMatchHost).GetMethod(
+            "TickDeathMatchFlowRoom", BindingFlags.NonPublic | BindingFlags.Instance);
+        Assert.NotNull(tick);
+
+        tick!.Invoke(host, new object[] { room });
+
+        Assert.False(room.Flow.LobbyReturnPending);
     }
 
     private static (byte ActorNr, List<(string Key, LobbyVariant Value)> Props) RoundTrip(

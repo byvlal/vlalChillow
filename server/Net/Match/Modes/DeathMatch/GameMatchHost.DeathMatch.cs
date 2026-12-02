@@ -96,7 +96,15 @@ public sealed partial class GameMatchHost
                     return;
             }
             else if (phase == MatchFlowPhase.MatchOver)
+            {
+                // Досрочный конец с сайта ставит общий MatchOver и LobbyReturnPending,
+                // но у TDM свой цикл: без этой ветки комната ждала TTL (3 минуты),
+                // номер не освобождался и новую катку нельзя было создать.
+                // Естественный конец TDM сюда не попадает с LobbyReturnPending —
+                // он уже сам планирует закрытие после C2=255.
+                TryFireMatchOverLobbyReturn(room, ends);
                 return;
+            }
             else if (DateTime.UtcNow < ends)
                 return;
         }
