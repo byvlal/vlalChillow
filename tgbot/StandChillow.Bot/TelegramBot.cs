@@ -85,7 +85,6 @@ public sealed partial class TelegramBot
                     new BotCommand("start", "главное меню"),
                     new BotCommand("menu", "меню"),
                     new BotCommand("help", "как подключиться"),
-                    new BotCommand("logout", "выйти из аккаунта"),
                 },
                 cancellationToken: ct);
         }
@@ -280,7 +279,9 @@ public sealed partial class TelegramBot
                     await ShowHelpAsync(chat, null, ct);
                     return;
                 case "/logout":
-                    await ShowLogoutConfirmAsync(chat, null, ct);
+                    // Команда убрана из меню, но старые привычки и сохранённые
+                    // сообщения её помнят: честно объясняем, почему выхода нет.
+                    await ShowNoLogoutAsync(chat, null, ct);
                     return;
                 case "/cancel":
                     ResetState(chat.UserId);
@@ -352,7 +353,26 @@ public sealed partial class TelegramBot
             return;
         }
 
-        await ShowAuthPromptAsync(chat, null, ct);
+        // Локальной строки нет, но сервер мог сохранить привязку: старый бот при
+        // выходе удалял её только у себя. Возвращаем аккаунт сами, без кода из лобби.
+        switch (await TryRestoreBindingAsync(chat, null, ct))
+        {
+            case RestoreOutcome.Restored:
+            case RestoreOutcome.Banned:
+                return;
+
+            case RestoreOutcome.Unreachable:
+                await SendAsync(
+                    chat,
+                    $"Не смог восстановить аккаунт: сервер «{Fmt.E(_config.Label)}» " +
+                    "не отвечает.\nПопробуй ещё раз через минуту.",
+                    RetryKeyboard("menu"), ct);
+                return;
+
+            default:
+                await ShowAuthPromptAsync(chat, null, ct);
+                return;
+        }
     }
 
     /// <summary>Код из лобби: шесть цифр обычный, девять — код теневого лобби.</summary>
@@ -509,11 +529,6 @@ public sealed partial class TelegramBot
         {
             Btn("👑 Админы", "admins"),
             Btn("📖 Инструкция", "help"),
-        },
-        new[]
-        {
-            Btn("🔑 Ввести код", "authcode"),
-            Btn("🚪 Выйти", "logout"),
         },
     });
 
@@ -1159,8 +1174,151 @@ public sealed partial class TelegramBot
         if (binding is not null && !string.IsNullOrWhiteSpace(binding.SessionToken))
             return binding;
 
-        await ShowNeedBindAsync(chat, messageId, ct);
-        return null;
+        // Привязка в боте постоянная. Даже если локальная строка потерялась
+        // (старый «выход», сброс базы), сервер помнит Telegram → игрок и выдаст
+        // сессию заново. Человеку не нужно снова искать код в лобби.
+        switch (await TryRestoreBindingAsync(chat, messageId, ct))
+        {
+            case RestoreOutcome.Restored:
+            case RestoreOutcome.Banned:
+                // Сообщение уже показано; меню откроет кнопка «Вернуться в бота».
+                return null;
+
+            case RestoreOutcome.Unreachable:
+                await EditOrSendAsync(
+                    chat, messageId,
+                    $"Не смог восстановить аккаунт: сервер «{Fmt.E(_config.Label)}» " +
+                    "не отвечает.\nПопробуй ещё раз через минуту.",
+                    RetryKeyboard("menu"), ct);
+                return null;
+
+            default:
+                await ShowNeedBindAsync(chat, messageId, ct);
+                return null;
+        }
+    }
+
+    /// <summary>Чем закончилась попытка вернуть сессию по привязке Telegram.</summary>
+    private enum RestoreOutcome
+    {
+        /// <summary>Сессия выдана и сохранена, человеку показано сообщение.</summary>
+        Restored,
+
+        /// <summary>Сервер не знает такой привязки — нужен код из лобби.</summary>
+        NotLinked,
+
+        /// <summary>Аккаунт забанен, восстановление запрещено.</summary>
+        Banned,
+
+        /// <summary>Сервер не ответил или ответил неожиданно.</summary>
+        Unreachable,
+    }
+
+    /// <summary>
+    /// Вернуть сессию по привязке Telegram. Это и есть защита «из бота не выйти»:
+    /// локальный токен мог протухнуть, но привязка на сервере осталась, поэтому
+    /// бот выдаёт новую сессию сам и пишет об этом человеку.
+    /// </summary>
+    private async Task<RestoreOutcome> TryRestoreBindingAsync(
+        ChatTarget chat, int? messageId, CancellationToken ct)
+    {
+        var local = ActiveBinding(chat.UserId);
+
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            try
+            {
+                var restored = await _panel.RestoreSessionAsync(
+                    chat.UserId, local?.Nick, ct);
+                _store.Upsert(
+                    chat.UserId, restored.Id, restored.Nick, restored.Token);
+                await ShowRestoredAsync(chat, messageId, restored, ct);
+                return RestoreOutcome.Restored;
+            }
+            catch (PanelApiException ex) when (ex.Code == "not_linked")
+            {
+                // Сервер мог потерять auth/tg-links.json. Локальная база бота —
+                // запасной источник: заливаем свою строку и пробуем ещё раз.
+                // Для человека без привязки это просто второй отказ.
+                if (attempt == 0 && local is not null)
+                {
+                    await TrySyncOneLinkAsync(local, ct);
+                    continue;
+                }
+
+                return RestoreOutcome.NotLinked;
+            }
+            catch (PanelApiException ex) when (ex.Code is "http_404" or "not_found")
+            {
+                // Сервер ещё старой версии и ручки восстановления не знает.
+                // Это не поломка: просто просим код из лобби, как раньше.
+                Log("restore: сервер не умеет восстанавливать сессию (404)");
+                return RestoreOutcome.NotLinked;
+            }
+            catch (PanelApiException ex) when (ex.Code == "banned")
+            {
+                await EditOrSendAsync(
+                    chat, messageId,
+                    "⛔ <b>Аккаунт забанен</b>\n\n" +
+                    "Восстановить вход нельзя: сервер закрыл доступ.",
+                    null, ct);
+                return RestoreOutcome.Banned;
+            }
+            catch (PanelApiException ex)
+            {
+                Log($"restore: {ex.Code}: {ex.Message}");
+                return RestoreOutcome.Unreachable;
+            }
+            catch (Exception ex)
+            {
+                Log($"restore: {ex.Message}");
+                return RestoreOutcome.Unreachable;
+            }
+        }
+
+        return RestoreOutcome.NotLinked;
+    }
+
+    /// <summary>
+    /// Повторно залить одну привязку: серверная копия могла пропасть, а база бота
+    /// помнит пару «Telegram ↔ игрок» — по ней сессия и восстанавливается.
+    /// </summary>
+    private async Task TrySyncOneLinkAsync(UserBinding binding, CancellationToken ct)
+    {
+        try
+        {
+            await _panel.SyncTgAsync(
+                _botUsername,
+                new[] { (binding.TelegramId, binding.PlayerId, binding.Nick) },
+                ct);
+            Log($"restore: привязка {binding.TelegramId} залита на сервер повторно");
+        }
+        catch (Exception ex)
+        {
+            Log($"restore: не смог залить привязку: {ex.Message}");
+        }
+    }
+
+    /// <summary>Сообщение об автоматическом возврате в аккаунт.</summary>
+    private async Task ShowRestoredAsync(
+        ChatTarget chat, int? messageId, RestoredSession restored, CancellationToken ct)
+    {
+        var text = Fmt.JoinLines(
+            "🔐 <b>Аккаунт восстановлен автоматически</b>",
+            "",
+            $"Telegram привязан к аккаунту <b>{Fmt.E(restored.Nick)}</b> " +
+            $"(ID {restored.Id}).",
+            "Бот вернул тебя в него сам — код из лобби не нужен.",
+            "",
+            "Выйти из аккаунта в боте нельзя: привязка постоянная.",
+            "Нажми «Вернуться в бота», чтобы открыть меню.");
+
+        var keyboard = new InlineKeyboardMarkup(new[]
+        {
+            new[] { Btn("🏠 Вернуться в бота", "menu:new") },
+        });
+
+        await EditOrSendAsync(chat, messageId, text, keyboard, ct);
     }
 
     private async Task HandlePanelErrorAsync(
@@ -1170,8 +1328,30 @@ public sealed partial class TelegramBot
         var binding = ActiveBinding(chat.UserId);
         if (ex.IsAuthLost)
         {
+            // Сессию погасили на сайте или сервер перезапустился. Привязка
+            // осталась, поэтому возвращаемся сами, без нового кода из лобби.
             if (binding is not null)
-                _store.Delete(chat.UserId);
+            {
+                switch (await TryRestoreBindingAsync(chat, messageId, ct))
+                {
+                    case RestoreOutcome.Restored:
+                    case RestoreOutcome.Banned:
+                        return;
+
+                    case RestoreOutcome.Unreachable:
+                        await EditOrSendAsync(
+                            chat, messageId,
+                            "🔒 Сессия истекла, а восстановить её сейчас не получилось: " +
+                            $"сервер «{Fmt.E(_config.Label)}» не отвечает.\n" +
+                            "Попробуй ещё раз через минуту.",
+                            RetryKeyboard(retryData ?? "menu"), ct);
+                        return;
+
+                    default:
+                        break;
+                }
+            }
+
             await ShowAuthPromptAsync(
                 chat, messageId, ct,
                 "🔒 Сессия истекла. Зайди в лобби и пришли новый код (6 или 9 цифр).");

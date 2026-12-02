@@ -33,7 +33,12 @@ public sealed partial class TelegramBot
             switch (parts[0])
             {
                 case "menu":
-                    await ShowMenuAsync(chat, messageId, ct);
+                    // menu:new — кнопка «Вернуться в бота»: не правит сообщение
+                    // о восстановлении, а присылает свежее главное меню.
+                    if (parts.Length >= 2 && parts[1] == "new")
+                        await ShowMenuAsync(chat, null, ct);
+                    else
+                        await ShowMenuAsync(chat, messageId, ct);
                     return;
 
                 case "status":
@@ -139,13 +144,6 @@ public sealed partial class TelegramBot
 
                 case "help":
                     await ShowHelpAsync(chat, messageId, ct);
-                    return;
-
-                case "logout":
-                    if (parts.Length >= 2 && parts[1] == "yes")
-                        await LogoutAsync(chat, messageId, ct);
-                    else
-                        await ShowLogoutConfirmAsync(chat, messageId, ct);
                     return;
 
                 default:
@@ -311,7 +309,6 @@ public sealed partial class TelegramBot
                 },
                 new[]
                 {
-                    Btn("🚪 Выйти", "logout"),
                     Btn("🏠 Меню", "menu"),
                 },
             });
@@ -1018,7 +1015,7 @@ public sealed partial class TelegramBot
         _ => $"{row.Kills} убийств",
     };
 
-    // ── инструкция и выход ──────────────────────────────────────────────────
+    // ── инструкция и запрет выхода ──────────────────────────────────────────
 
     private async Task ShowHelpAsync(ChatTarget chat, int? messageId, CancellationToken ct)
     {
@@ -1030,7 +1027,7 @@ public sealed partial class TelegramBot
             "3. Зайди в лобби и возьми код из 6 цифр.\n" +
             "4. Пришли код сюда — бот запомнит тебя.\n\n" +
             "Комнаты создаются кнопкой «Создать». Список комнат, статус и матчи — в меню.\n\n" +
-            "Код живёт 30 минут. Если сессия истекла, бот попросит новый код.";
+            "Код живёт 30 минут. Дальше бот помнит привязку и восстанавливает сессию сам.";
 
         var keyboard = new InlineKeyboardMarkup(new[]
         {
@@ -1044,52 +1041,25 @@ public sealed partial class TelegramBot
         await EditOrSendAsync(chat, messageId, text, keyboard, ct);
     }
 
-    private async Task ShowLogoutConfirmAsync(
+    /// <summary>
+    /// Ответ на старую команду <c>/logout</c>: выхода из аккаунта в боте больше нет.
+    /// </summary>
+    private async Task ShowNoLogoutAsync(
         ChatTarget chat, int? messageId, CancellationToken ct)
     {
-        var binding = ActiveBinding(chat.UserId);
-        if (binding is null)
-        {
-            await ShowAuthPromptAsync(chat, messageId, ct);
-            return;
-        }
+        var text = Fmt.JoinLines(
+            "🔒 <b>Выйти из аккаунта нельзя</b>",
+            "",
+            "Telegram привязан к аккаунту навсегда: это защита от случайного выхода.",
+            "Если сессия когда-нибудь истечёт, бот восстановит её сам — код из лобби",
+            "заново не понадобится.",
+            "",
+            "Открой меню, чтобы продолжить.");
 
-        var text =
-            $"Выйти из аккаунта <b>{Fmt.E(binding.Nick)}</b>?\n\n" +
-            "Придётся заново ввести код из лобби.";
-
-        var keyboard = new InlineKeyboardMarkup(new[]
-        {
-            new[] { Btn("Да, выйти", "logout:yes") },
-            new[] { Btn("Нет", "menu") },
-        });
+        var keyboard = ActiveBinding(chat.UserId) is not null
+            ? MenuKeyboard()
+            : AuthKeyboard();
 
         await EditOrSendAsync(chat, messageId, text, keyboard, ct);
-    }
-
-    private async Task LogoutAsync(ChatTarget chat, int? messageId, CancellationToken ct)
-    {
-        var binding = ActiveBinding(chat.UserId);
-        if (binding is null)
-        {
-            await ShowAuthPromptAsync(chat, messageId, ct);
-            return;
-        }
-
-        try
-        {
-            await _panel.LogoutAsync(binding.SessionToken, ct);
-        }
-        catch (Exception ex)
-        {
-            Log($"logout: {ex.Message}");
-        }
-
-        _store.Delete(chat.UserId);
-        State(chat.UserId).Wizard = null;
-
-        await ShowAuthPromptAsync(
-            chat, messageId, ct,
-            "Вышел из аккаунта. Чтобы войти снова, пришли новый код из лобби.");
     }
 }

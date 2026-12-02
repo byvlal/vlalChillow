@@ -120,11 +120,29 @@ public sealed class PanelClient : IDisposable
         return await ReadAsync<Profile>(response, ct);
     }
 
+    /// <summary>
+    /// Погасить сессию на сервере. Бот это не вызывает: выход из аккаунта запрещён,
+    /// привязка постоянная. Метод остался для сайта и контрактных тестов.
+    /// </summary>
     public async Task LogoutAsync(string token, CancellationToken ct = default)
     {
         using var response = await SendRawAsync(
             HttpMethod.Post, UriFor("api/logout"), token, body: null, ct);
         _ = await ReadBytesAsync(response, ct);
+    }
+
+    /// <summary>
+    /// Вернуть сессию игроку по привязке Telegram. Сервер сам знает, кто это:
+    /// выход из аккаунта в боте убран, а старые выходы и протухшие сессии
+    /// восстанавливаются этой ручкой — новый код из лобби не нужен.
+    /// </summary>
+    public async Task<RestoredSession> RestoreSessionAsync(
+        long telegramId, string? nick = null, CancellationToken ct = default)
+    {
+        using var response = await SendRawAsync(
+            HttpMethod.Post, UriFor("api/session/restore"), token: null,
+            body: new { tgId = telegramId, nick }, ct);
+        return await ReadAsync<RestoredSession>(response, ct);
     }
 
     // ── чтение ──────────────────────────────────────────────────────────────

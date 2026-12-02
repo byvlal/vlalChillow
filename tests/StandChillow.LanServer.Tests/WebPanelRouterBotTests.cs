@@ -33,7 +33,8 @@ public sealed class WebPanelRouterBotTests : IDisposable
 
     private WebPanelRouter NewRouter(
         string basePath = "", bool withKey = true, BotKeyStore? store = null,
-        LoginGuard? guard = null, TgLinks? links = null)
+        LoginGuard? guard = null, TgLinks? links = null,
+        Func<int, bool>? isBanned = null)
     {
         var rooms = new RoomRegistry();
         return new WebPanelRouter(
@@ -55,8 +56,12 @@ public sealed class WebPanelRouterBotTests : IDisposable
                 TestNoTelegramBinding = () => true,
                 LoginGuard = guard,
                 TgLinks = links,
+                IsBanned = isBanned,
             });
     }
+
+    private TgLinks NewLinks() =>
+        new(Path.Combine(_dir, "auth", "tg-" + Guid.NewGuid().ToString("N") + ".json"));
 
     private string Token(int playerId) =>
         _sessions.Create(playerId, "игрок " + playerId, DateTime.UtcNow)!.Token;
@@ -281,5 +286,116 @@ public sealed class WebPanelRouterBotTests : IDisposable
             "/vlalchillow/api/bot/api/status", key: _keys.Current));
 
         Assert.Equal(200, response.Status);
+    }
+
+    // ── восстановление сессии по привязке Telegram ──────────────────────────
+
+    /// <summary>
+    /// Старый бот при выходе удалял локальную строку, но серверная привязка
+    /// оставалась. Теперь сессия выдаётся по одному Telegram ID — и токен работает.
+    /// </summary>
+    [Fact]
+    public void RestoreSessionReturnsWorkingTokenForLinkedTelegram()
+    {
+        var links = NewLinks();
+        Assert.True(links.TryBind(1000, 777_000_111, "тест", out var error), error);
+        var router = NewRouter(links: links);
+
+        var response = router.Route(Post(
+            "/api/bot/api/session/restore",
+            """{"tgId":777000111,"nick":"из бота"}""",
+            key: _keys.Current));
+
+        Assert.Equal(200, response.Status);
+        using var doc = JsonDocument.Parse(response.Body);
+        Assert.True(doc.RootElement.GetProperty("ok").GetBoolean());
+        Assert.Equal(1000, doc.RootElement.GetProperty("id").GetInt32());
+        Assert.Equal("из бота", doc.RootElement.GetProperty("nick").GetString());
+
+        var token = doc.RootElement.GetProperty("token").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(token));
+
+        var session = _sessions.Find(token, DateTime.UtcNow);
+        Assert.NotNull(session);
+        Assert.Equal(1000, session!.PlayerId);
+        Assert.Equal("из бота", session.Nick);
+    }
+
+    /// <summary>
+    /// У старого «выхода» локальной строки нет, поэтому бот не знает ник.
+    /// Серверная привязка помнит имя — сессия получает его, а не «ID 1000».
+    /// </summary>
+    [Fact]
+    public void RestoreSessionUsesStoredLinkNameWhenBotHasNoNick()
+    {
+        var links = NewLinks();
+        Assert.True(links.TryBind(1000, 777_000_111, "серверный ник", out _), "bind");
+        var router = NewRouter(links: links);
+
+        var response = router.Route(Post(
+            "/api/bot/api/session/restore", """{"tgId":777000111}""",
+            key: _keys.Current));
+
+        Assert.Equal(200, response.Status);
+        using var doc = JsonDocument.Parse(response.Body);
+        Assert.Equal("серверный ник", doc.RootElement.GetProperty("nick").GetString());
+    }
+
+    [Fact]
+    public void RestoreSessionWithoutBotKeyDoesNotExist()
+    {
+        var links = NewLinks();
+        Assert.True(links.TryBind(1000, 777_000_111, "тест", out _), "bind");
+        var router = NewRouter(links: links);
+
+        var denied = router.Route(Post(
+            "/api/bot/api/session/restore", """{"tgId":777000111}"""));
+        Assert.Equal(403, denied.Status);
+        Assert.Equal("bad_bot_key", CodeOf(denied));
+
+        // И без префикса бота маршрута тоже нет.
+        var direct = router.Route(Post(
+            "/api/session/restore", """{"tgId":777000111}"""));
+        Assert.Equal(404, direct.Status);
+    }
+
+    [Fact]
+    public void RestoreSessionForUnknownTelegramIs404()
+    {
+        var router = NewRouter(links: NewLinks());
+
+        var response = router.Route(Post(
+            "/api/bot/api/session/restore", """{"tgId":123}""",
+            key: _keys.Current));
+
+        Assert.Equal(404, response.Status);
+        Assert.Equal("not_linked", CodeOf(response));
+    }
+
+    [Fact]
+    public void RestoreSessionForBannedPlayerIsRefused()
+    {
+        var links = NewLinks();
+        Assert.True(links.TryBind(1000, 777_000_111, "тест", out _), "bind");
+        var router = NewRouter(links: links, isBanned: id => id == 1000);
+
+        var response = router.Route(Post(
+            "/api/bot/api/session/restore", """{"tgId":777000111}""",
+            key: _keys.Current));
+
+        Assert.Equal(403, response.Status);
+        Assert.Equal("banned", CodeOf(response));
+    }
+
+    [Fact]
+    public void RestoreSessionIsPostOnly()
+    {
+        var router = NewRouter(links: NewLinks());
+
+        var response = router.Route(Get(
+            "/api/bot/api/session/restore", key: _keys.Current));
+
+        Assert.Equal(405, response.Status);
+        Assert.Contains(response.ExtraHeaders, h => h.Item1 == "Allow" && h.Item2 == "POST");
     }
 }
