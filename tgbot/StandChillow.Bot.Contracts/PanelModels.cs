@@ -180,6 +180,18 @@ public sealed class Profile
     [JsonRequired] public bool Admin { get; set; }
 }
 
+/// <summary>
+/// Ответ восстановления сессии по привязке Telegram (<c>POST /api/session/restore</c>).
+/// Токен приходит в теле, а не кукой: бот хранит его в своей базе.
+/// </summary>
+public sealed class RestoredSession
+{
+    [JsonRequired] public bool Ok { get; set; }
+    [JsonRequired] public int Id { get; set; }
+    [JsonRequired] public string Nick { get; set; } = "";
+    [JsonRequired] public string Token { get; set; } = "";
+}
+
 public sealed class MyStats
 {
     [JsonRequired] public int Id { get; set; }

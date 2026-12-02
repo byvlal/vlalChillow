@@ -37,6 +37,7 @@ public sealed class PanelContractTests : IDisposable
     private readonly MatchHistoryStore _history;
     private readonly ReportStore _reports;
     private readonly PlayerStatsStore _stats;
+    private readonly TgLinks _tgLinks;
 
     public PanelContractTests()
     {
@@ -49,6 +50,8 @@ public sealed class PanelContractTests : IDisposable
         _history = new MatchHistoryStore(Path.Combine(_dir, "matches.json"));
         _reports = new ReportStore(Path.Combine(_dir, "reports.json"));
         _stats = new PlayerStatsStore(Path.Combine(_dir, "stats.json"));
+        _tgLinks = new TgLinks(Path.Combine(_dir, "auth", "tg-links.json"));
+        Assert.True(_tgLinks.TryBind(1000, 777_000_111, "тест", out var bindError), bindError);
         _status.Refresh(() => StatusJson);
     }
 
@@ -102,6 +105,7 @@ public sealed class PanelContractTests : IDisposable
                 CustomIdGet = id => id == 1000 ? "vlal" : null,
                 DefaultModeId = "Ranked2v2",
                 Stats = _stats,
+                TgLinks = _tgLinks,
             });
     }
 
@@ -234,6 +238,39 @@ public sealed class PanelContractTests : IDisposable
             () => client.WhoAmIAsync(auth.Token));
         Assert.Equal(401, error.StatusCode);
         Assert.Equal("no_auth", error.Code);
+    }
+
+    /// <summary>
+    /// Привязка в боте постоянная: после протухшей сессии бот возвращает её по
+    /// Telegram ID, и полученный токен сразу работает.
+    /// </summary>
+    [Fact]
+    public async Task RestoreSessionByTelegramReturnsWorkingToken()
+    {
+        using var client = NewClient(NewRouter());
+
+        var restored = await client.RestoreSessionAsync(777_000_111, "влал");
+
+        Assert.True(restored.Ok);
+        Assert.Equal(1000, restored.Id);
+        Assert.Equal("влал", restored.Nick);
+        Assert.False(string.IsNullOrWhiteSpace(restored.Token));
+
+        var me = await client.WhoAmIAsync(restored.Token);
+        Assert.Equal(1000, me.Id);
+        Assert.Equal("влал", me.Nick);
+    }
+
+    [Fact]
+    public async Task RestoreSessionForUnknownTelegramIsNotLinked()
+    {
+        using var client = NewClient(NewRouter());
+
+        var error = await Assert.ThrowsAsync<PanelApiException>(
+            () => client.RestoreSessionAsync(123));
+
+        Assert.Equal(404, error.StatusCode);
+        Assert.Equal("not_linked", error.Code);
     }
 
     [Fact]
