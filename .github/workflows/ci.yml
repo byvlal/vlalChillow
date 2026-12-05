@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    name: build (${{ matrix.os }})
+    name: build (${{ matrix.rid }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -24,6 +24,11 @@ jobs:
         include:
           - os: ubuntu-latest
             rid: linux-x64
+          # Phone / ARM hosts: the only RID that can run on an aarch64 Android box
+          # under proot. Cross-published on ubuntu-latest — .NET 8 needs no native
+          # toolchain for a self-contained single-file build.
+          - os: ubuntu-latest
+            rid: linux-arm64
           - os: windows-latest
             rid: win-x64
           - os: macos-latest
