@@ -88,6 +88,10 @@ public sealed partial class GameMatchHost : IDisposable
     private const int StateRelayCaptureEveryK = 50;
     private int _stateRelayRxCaptures;
     private int _stateRelayTxCaptures;
+    // Межверсионный релей State (2.1 ↔ 2.07, см. StateInterop): сколько раз ушла каноническая
+    // пустая форма вместо непарной и сколько кадров не поехали чужому поколению (не разобрались).
+    private int _stateInteropFallbacks;
+    private int _stateInteropSkips;
 
     // WeaponDropManager (scene id=4) WorldObjectRpc floods like State — rate-limit console.
     private const short WeaponDropManagerObjectId = 4;

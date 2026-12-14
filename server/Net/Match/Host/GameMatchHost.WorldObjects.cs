@@ -644,7 +644,67 @@ public sealed partial class GameMatchHost
             }
         }
 
-        var n = BroadcastInitReadyUnreliableExcept(st.Room, peer, raw);
+        // Межверсионный интероп: до якоря позы 2.1 и 2.07 совпадают, а хвост снаряжения
+        // сериализован по-разному (docs/PROTOCOL_STATE.md §6) — наивная замена тегов даёт
+        // 0/676 валидных кадров. Своему поколению уходит ровно тот же массив (passthrough,
+        // байт-в-байт), чужому — пересобранный хвост, один раз на поколение. Кадр, который
+        // не разложился РОВНО до конца, чужому не отправляем: его клиент ждёт свой трейлер.
+        var senderIs21 = st.IsClient21;
+        byte[]? payloadFor21 = null;
+        byte[]? payloadFor207 = null;
+        var tried21 = false;
+        var tried207 = false;
+        var fallbacksBefore = StateInterop.FallbackTrailCount;
+        var skipsBefore = Volatile.Read(ref _stateInteropSkips);
+
+        byte[]? PayloadFor(MatchPeerState recipient)
+        {
+            if (recipient.IsClient21 == senderIs21)
+                return raw;
+            if (recipient.IsClient21)
+            {
+                if (!tried21)
+                {
+                    tried21 = true;
+                    if (StateInterop.TryTranslate(raw, senderIs21, toClient21: true, out var buf))
+                        payloadFor21 = buf;
+                    else
+                        Interlocked.Increment(ref _stateInteropSkips);
+                }
+                return payloadFor21;
+            }
+
+            if (!tried207)
+            {
+                tried207 = true;
+                if (StateInterop.TryTranslate(raw, senderIs21, toClient21: false, out var buf))
+                    payloadFor207 = buf;
+                else
+                    Interlocked.Increment(ref _stateInteropSkips);
+            }
+            return payloadFor207;
+        }
+
+        var n = BroadcastInitReadyUnreliableExcept(st.Room, peer, PayloadFor);
+
+        var interopFallback = StateInterop.FallbackTrailCount - fallbacksBefore;
+        if (interopFallback > 0)
+        {
+            var total = Interlocked.Add(ref _stateInteropFallbacks, (int)interopFallback);
+            if (total <= StateLogFirst || total % StateLogEveryK == 0)
+                Console.WriteLine(
+                    $"[match-host] State interop: no paired trail shape id={objectId?.ToString() ?? "?"} " +
+                    $"sender21={senderIs21} → canonical empty; total={total}");
+        }
+        var interopSkips = Volatile.Read(ref _stateInteropSkips) - skipsBefore;
+        if (interopSkips > 0)
+        {
+            var total = Volatile.Read(ref _stateInteropSkips);
+            if (total <= StateLogFirst || total % StateLogEveryK == 0)
+                Console.WriteLine(
+                    "[match-host] State interop: tail did not parse — frame dropped for foreign " +
+                    $"peers total={total}");
+        }
 
         // Capture relay TX — what the host forwards to the other peers. Without this the
         // other client's capture has no host-side view of the relayed State stream.

@@ -169,12 +169,25 @@ public sealed partial class GameMatchHost
     }
 
     /// <summary>Unreliable relay to INIT-ready match peers except the sender.</summary>
-    private int BroadcastInitReadyUnreliableExcept(MatchRoom room, NetPeer except, byte[] payload)
+    private int BroadcastInitReadyUnreliableExcept(MatchRoom room, NetPeer except, byte[] payload) =>
+        BroadcastInitReadyUnreliableExcept(room, except, _ => payload);
+
+    /// <summary>
+    /// То же самое, но пакет выбирается для каждого получателя отдельно. Нужно релею
+    /// <c>WorldObjectState</c>: <b>своему</b> поколению уходит исходный массив (passthrough),
+    /// чужому — пересобранный хвост. <c>null</c> = этому пиру не отправлять (кадр не разобрался,
+    /// а чужой клиент свой трейлер без него не примет — см. <see cref="StateInterop"/>).
+    /// </summary>
+    private int BroadcastInitReadyUnreliableExcept(
+        MatchRoom room, NetPeer except, Func<MatchPeerState, byte[]?> payloadFor)
     {
         var n = 0;
         foreach (var (p, st) in _peers)
         {
             if (st.Room != room || !st.BootstrapSent || ReferenceEquals(p, except))
+                continue;
+            var payload = payloadFor(st);
+            if (payload is null)
                 continue;
             if (SendUnreliable(p, payload))
                 n++;
