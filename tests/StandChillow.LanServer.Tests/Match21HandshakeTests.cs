@@ -71,15 +71,15 @@ public sealed class Match21HandshakeTests
     [Fact]
     public void Handshake21Response_MatchesTheLive21HostWireLayout()
     {
-        var response = Match21Handshake.BuildHandshake21Response(HandshakeResult.Success, 10070);
+        var response = Match21Handshake.BuildHandshake21Response(HandshakeResult.Success, 1623814);
 
         Assert.Equal(
-            new byte[] { 4, 3, 86, 39, 0, 0, 0, 0, 0, 0, 2, 1 },
+            new byte[] { 4, 3, 6, 199, 24, 0, 0, 0, 0, 0, 0, 1 },
             response);
         Assert.True(MatchCodec.TryOpenBody(
             response, out _, out var opcode, out var serverTime, out var body));
         Assert.Equal(MatchOpcode.FetchServerTimeResponse, opcode);
-        Assert.Equal(10070, serverTime);
+        Assert.Equal(1623814, serverTime);
         Assert.Equal(
             HandshakeResult.Success,
             MatchCodec.ParseHandshakeResponseBody(new LobbyReader(body)));

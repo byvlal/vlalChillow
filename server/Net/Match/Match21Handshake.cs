@@ -21,7 +21,7 @@ public readonly struct Handshake21RequestBody
 public static class Match21Handshake
 {
     public const ushort ProtocolVersion21 = 8194;
-    private const byte ResponseAuthMethodRawUserId = 2;
+    private const byte ResponseAuthMethodLive21 = 0;
 
     /// <summary>True when body starts with 2.1 protocol 8194 (02 20 little-endian).</summary>
     public static bool IsRequestBody(byte[] payload, int bodyOffset)
@@ -90,7 +90,7 @@ public static class Match21Handshake
         w.WriteByte((byte)MatchOpcode.FetchServerTimeResponse);
         w.WriteInt32(serverTime);
         w.WriteInt32((int)result);
-        w.WriteByte(ResponseAuthMethodRawUserId);
+        w.WriteByte(ResponseAuthMethodLive21);
         w.WriteBool(result == HandshakeResult.Success);
         return w.ToArray();
     }
