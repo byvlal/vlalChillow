@@ -294,13 +294,19 @@ public sealed partial class GameMatchHost
 
     /// <summary>
     /// Per-peer wire-алиас владельца комнаты: его внутренний номер уходит как actor 1,
-    /// identity сервера ему не показываем (<c>null</c> — не отправлять).
+    /// identity сервера ему не показываем (<c>null</c> — не отправлять). Затем кадр
+    /// получает 2.1-обрамление, если пир пришёл с handshake 2.1.
     /// </summary>
     private byte[]? WireForPeer(NetPeer peer, byte[] payload)
     {
-        if (_peers.TryGetValue(peer, out var st) && st.IsOwnerLegend)
-            return OwnerHostWire.RewriteForOwner(payload, st.ActorNr);
-        return payload;
+        if (!_peers.TryGetValue(peer, out var st))
+            return payload;
+        var wire = st.IsOwnerLegend
+            ? OwnerHostWire.RewriteForOwner(payload, st.ActorNr)
+            : payload;
+        if (wire is null || !st.IsClient21)
+            return wire;
+        return Match21Wire.ToClient21(wire);
     }
 
     /// <summary>Wire write shared by <see cref="Send"/> and <see cref="SendCritical"/> — no policy.</summary>

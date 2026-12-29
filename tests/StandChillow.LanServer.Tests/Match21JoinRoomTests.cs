@@ -30,4 +30,13 @@ public sealed class Match21JoinRoomTests
         Assert.False(req.HasCreateOptions);
         Assert.Equal(0, reader.Remaining);
     }
+
+    [Fact]
+    public void BuildsLive21JoinRoomRequest()
+    {
+        var packet = Match21JoinRoom.BuildRequest("влал", JoinRoomMode.JoinOnly, "Dedik");
+        Assert.Equal(
+            "080a0100000008d0b2d0bbd0b0d0bb0005446564696b00",
+            Convert.ToHexString(packet).ToLowerInvariant());
+    }
 }

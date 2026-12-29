@@ -1178,8 +1178,22 @@ public sealed partial class GameMatchHost : IDisposable
         return string.Join(" → ", parts);
     }
 
+    /// <summary>
+    /// Кадры клиента 2.1 несут флаг 0x08 и поле Int32 — снимаем их до разбора конверта.
+    /// У JoinRoomRequest свой 2.1-парсер, его кадр не трогаем.
+    /// </summary>
+    private byte[] NormalizeIncomingFrame(NetPeer peer, byte[] payload)
+    {
+        if (!_peers.TryGetValue(peer, out var st) || !st.IsClient21)
+            return payload;
+        if (payload.Length >= 2 && payload[1] == (byte)MatchOpcode.JoinRoomRequest)
+            return payload;
+        return Match21Wire.TryStripClientFrame(payload, out var canonical) ? canonical : payload;
+    }
+
     private void HandleMatchPayload(NetPeer peer, byte[] payload, byte channel)
     {
+        payload = NormalizeIncomingFrame(peer, payload);
         if (!MatchCodec.TryParseEnvelope(payload, out var flags, out var opcode, out var serverTime, out var bodyOffset))
         {
             Console.WriteLine($"[match-host] bad envelope from {peer} len={payload.Length} ch={channel}");

@@ -453,8 +453,10 @@ public sealed class GameMatchClient : IDisposable
         var candidate = _joinCandidates[_joinAttempts % _joinCandidates.Length];
         _joinAttempts++;
         // Host looks up by fuy.password (cwgv); dedicated LAN key is Dedik.
-        var payload = MatchCodec.BuildJoinRoomRequest(
-            candidate.Room, JoinRoomMode.JoinOnly, candidate.Password);
+        // 2.1 uses its own request frame (flags 0x08 + int32 prefix); 2.07 stays byte-identical.
+        var payload = _handshake21
+            ? Match21JoinRoom.BuildRequest(candidate.Room, JoinRoomMode.JoinOnly, candidate.Password)
+            : MatchCodec.BuildJoinRoomRequest(candidate.Room, JoinRoomMode.JoinOnly, candidate.Password);
         peer.Send(payload, DeliveryMethod.ReliableOrdered);
         var n = Interlocked.Increment(ref _txLogged);
         var pwdLabel = candidate.Password.Length == 0 ? "(empty)" : $"'{candidate.Password}'";
@@ -501,7 +503,10 @@ public sealed class GameMatchClient : IDisposable
     private void OnReceive(NetPeer peer, NetPacketReader reader, byte channel, DeliveryMethod method)
     {
         var len = reader.AvailableBytes;
-        var payload = reader.GetRemainingBytes();
+        var rawPayload = reader.GetRemainingBytes();
+        var payload = rawPayload;
+        if (_handshake21 && Match21Wire.TryStripClientFrame(payload, out var canonical))
+            payload = canonical;
         _lastRxUtc = DateTime.UtcNow;
         var n = Interlocked.Increment(ref _rxLogged);
         var parsed = MatchCodec.TryParseEnvelope(
@@ -513,13 +518,13 @@ public sealed class GameMatchClient : IDisposable
         if (len == 0)
             Console.WriteLine("[match-net] empty RX (LiteNetLib keepalive / zero-payload)");
 
-        DumpCapture($"match_rx{n:D3}_{opLabel}", payload, opcode: parsed ? opcode : null);
+        DumpCapture($"match_rx{n:D3}_{opLabel}", rawPayload, opcode: parsed ? opcode : null);
 
         if (!parsed)
         {
             Console.WriteLine(
                 $"[match-net] RX#{n} UNPARSED envelope len={len} " +
-                $"head={Convert.ToHexString(payload.AsSpan(0, Math.Min(payload.Length, 48)))}");
+                $"head={Convert.ToHexString(rawPayload.AsSpan(0, Math.Min(rawPayload.Length, 48)))}");
             return;
         }
 
