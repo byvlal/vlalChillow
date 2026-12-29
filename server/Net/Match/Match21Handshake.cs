@@ -63,6 +63,22 @@ public static class Match21Handshake
         return HandshakeResult.Success;
     }
 
+    /// <summary>Probe-only 2.1 handshake request builder (protocol 8194 as UInt16 LE).</summary>
+    public static byte[] BuildRequest(string appId, string userId, string? authToken = null)
+    {
+        authToken ??= $"CLB{LobbyAuth.Md5Hex(userId)}_{Guid.NewGuid():N}";
+        var tokenBytes = Encoding.UTF8.GetBytes(authToken);
+        var w = new LobbyWriter();
+        w.WriteByte(0);
+        w.WriteByte((byte)MatchOpcode.FetchServerTimeRequest);
+        w.WriteInt16(unchecked((short)ProtocolVersion21));
+        w.WriteString(appId);
+        w.WriteString("");
+        w.WriteInt16(checked((short)tokenBytes.Length));
+        w.WriteBytes(tokenBytes);
+        return w.ToArray();
+    }
+
     /// <summary>
     /// Host response observed from a live 2.1 host:
     /// HasServerTime + opcode 3 + serverTime i32 + result i32 + authMethod(2) + success bool.

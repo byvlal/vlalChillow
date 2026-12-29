@@ -54,6 +54,7 @@ public static class ClientProbeMode
         Console.WriteLine("      Skip discovery: --ip <phone> --port 7778");
         Console.WriteLine("      Force match IP: --match-ip <lan-ip> (keeps op9 port, usually 7777)");
         Console.WriteLine("      Fighting probe: --team ct|tr  (default Spectator; Ct/Tr spawn at catalog map pose)");
+        Console.WriteLine("      Handshake: default 2.07 (977); --handshake21 sends 2.1 protocol 8194");
         Console.WriteLine();
 
         var profileName = "probe";
@@ -65,6 +66,7 @@ public static class ClientProbeMode
         int? forceIndex = null;
         var waitSeconds = 12;
         var probeTeam = MatchTeam.Spectator;
+        var handshake21 = false;
 
         for (var i = 0; i < args.Length; i++)
         {
@@ -76,6 +78,9 @@ public static class ClientProbeMode
                 case "--pick":
                 case "--interactive":
                     interactivePick = true;
+                    break;
+                case "--handshake21":
+                    handshake21 = true;
                     break;
                 case "--name" when i + 1 < args.Length:
                     profileName = args[++i];
@@ -235,7 +240,8 @@ public static class ClientProbeMode
         }
 
         using var client = new GameNetClient(
-            profileName, saveCaptures: true, forceMatchIp: forceMatchIp, probeTeam: probeTeam);
+            profileName, saveCaptures: true, forceMatchIp: forceMatchIp, probeTeam: probeTeam,
+            handshake21: handshake21);
         client.Connect(joinEp);
 
         Console.WriteLine(

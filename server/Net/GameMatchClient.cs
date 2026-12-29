@@ -105,6 +105,7 @@ public sealed class GameMatchClient : IDisposable
     private (float X, float Y, float Z, float W) _probeSpawnQuat;
     private bool _probeSpawnPosKnown;
     private readonly MatchTeam _probeTeam;
+    private readonly bool _handshake21;
     private readonly MatchProbeDecode _decode = new();
     private DateTime _lastRxUtc = DateTime.UtcNow;
     private DateTime _lastIdleLogUtc = DateTime.UtcNow;
@@ -118,9 +119,11 @@ public sealed class GameMatchClient : IDisposable
         string? roomId = null,
         string? gameModeId = null,
         string? rosterRoom = null,
-        MatchTeam probeTeam = MatchTeam.Spectator)
+        MatchTeam probeTeam = MatchTeam.Spectator,
+        bool handshake21 = false)
     {
         _saveCaptures = saveCaptures;
+        _handshake21 = handshake21;
         _onConnected = onConnected;
         _bindAddress = bindAddress ?? LanInterfacePicker.PickLanBindAddress();
         // Live phone→dedicated Handshake AppId = com.Chillow.StandChillow (not gamma).
@@ -412,14 +415,18 @@ public sealed class GameMatchClient : IDisposable
     {
         if (_handshakeSent) return;
         _handshakeSent = true;
-        var payload = MatchCodec.BuildHandshake207Request(_appId, _userId);
+        var payload = _handshake21
+            ? Match21Handshake.BuildRequest(_appId, _userId)
+            : MatchCodec.BuildHandshake207Request(_appId, _userId);
         peer.Send(payload, DeliveryMethod.ReliableOrdered);
         var n = Interlocked.Increment(ref _txLogged);
+        var name = _handshake21 ? "Handshake21Request" : "Handshake207Request";
+        var proto = _handshake21 ? Match21Handshake.ProtocolVersion21 : MatchAuth.ProtocolVersion207;
         Console.WriteLine(
-            $"[match-net] TX#{n} Handshake207Request (fuo=2) appId='{_appId}' userId='{_userId}' " +
-            $"proto={MatchAuth.ProtocolVersion207} len={payload.Length} " +
+            $"[match-net] TX#{n} {name} (fuo=2) appId='{_appId}' userId='{_userId}' " +
+            $"proto={proto} len={payload.Length} " +
             $"head={Convert.ToHexString(payload.AsSpan(0, Math.Min(payload.Length, 48)))}");
-        DumpCapture($"match_tx{n:D3}_Handshake207Request", payload);
+        DumpCapture($"match_tx{n:D3}_{name}", payload);
     }
 
     private void SendJoinRoom(NetPeer peer, string reason)
@@ -682,6 +689,10 @@ public sealed class GameMatchClient : IDisposable
                 // opcode 3. Empty opcode-3 packets are only clock sync.
                 if (bodyOffset < payload.Length)
                 {
+                    if (_handshake21)
+                        Console.WriteLine(
+                            $"[match-net] opcode-3 2.1 raw body len={payload.Length - bodyOffset} " +
+                            $"hex={Convert.ToHexString(payload.AsSpan(bodyOffset))}");
                     var r = new LobbyReader(payload.AsSpan(bodyOffset));
                     var result = MatchCodec.ParseHandshakeResponseBody(r);
                     Console.WriteLine($"[match-net] opcode-3 handshake result={result}");

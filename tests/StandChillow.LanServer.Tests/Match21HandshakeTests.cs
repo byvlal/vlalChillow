@@ -46,6 +46,22 @@ public sealed class Match21HandshakeTests
     }
 
     [Fact]
+    public void BuildRequest_ProducesLive21Layout()
+    {
+        var packet = Match21Handshake.BuildRequest(MatchAuth.AppId, "probe-user");
+
+        Assert.Equal(100, packet.Length);
+        Assert.True(Match21Handshake.IsRequestBody(packet, 2));
+        Assert.True(MatchCodec.TryOpenBody(packet, out _, out var opcode, out _, out var body));
+        Assert.Equal(MatchOpcode.FetchServerTimeRequest, opcode);
+        var request = Match21Handshake.ParseRequestBody(new LobbyReader(body));
+        Assert.Equal(Match21Handshake.ProtocolVersion21, request.ProtocolVersion);
+        Assert.Equal(MatchAuth.AppId, request.AppId);
+        Assert.Equal("", request.UserId);
+        Assert.Equal(68, request.AuthToken.Length);
+    }
+
+    [Fact]
     public void Handshake21_DoesNotClaim207Request()
     {
         var packet207 = MatchCodec.BuildHandshake207Request(MatchAuth.AppId, "", Token);

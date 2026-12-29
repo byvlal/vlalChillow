@@ -44,6 +44,7 @@ public sealed class GameNetClient : IDisposable
     private readonly IPAddress? _bindAddress;
     private readonly List<string> _pendingChat = new();
     private readonly MatchTeam _probeTeam;
+    private readonly bool _handshake21;
     private string? _lobbyId;
     private string? _gameModeId;
 
@@ -51,11 +52,13 @@ public sealed class GameNetClient : IDisposable
         string profileName = "probe",
         bool saveCaptures = true,
         IPAddress? forceMatchIp = null,
-        MatchTeam probeTeam = MatchTeam.Spectator)
+        MatchTeam probeTeam = MatchTeam.Spectator,
+        bool handshake21 = false)
     {
         _profileName = profileName;
         _saveCaptures = saveCaptures;
         _forceMatchIp = forceMatchIp;
+        _handshake21 = handshake21;
         _probeTeam = probeTeam is MatchTeam.Tr or MatchTeam.Ct or MatchTeam.Spectator
             ? probeTeam
             : MatchTeam.Spectator;
@@ -456,7 +459,8 @@ public sealed class GameNetClient : IDisposable
                 // Live fuy.cwgt = participant roster (self nick under illusion).
                 // When probing a phone host, use our lobby join name.
                 rosterRoom: _profileName,
-                probeTeam: _probeTeam);
+                probeTeam: _probeTeam,
+                handshake21: _handshake21);
             Console.WriteLine(
                 $"[client-lobby] match JoinRoom wire plan: appId='{MatchAuth.AppId}' " +
                 $"password='{GameMatchHost.LanCreateRoomPasswordKey}' mode=JoinOnly " +
