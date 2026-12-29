@@ -1263,14 +1263,9 @@ public sealed partial class GameMatchHost : IDisposable
                 HandleWorldObjectStateRelay(peer, payload);
                 break;
             case MatchOpcode.LeaveRoomRequest:
-                // Issue #39: a phone that «self-destructs» out of the room sends this and the host
-                // used to drop it on the floor (unknown payload shape → no invented handler). It is
-                // the moment the actor has to go, so log the exact bytes: with them the leave can
-                // be handled without guessing.
-                Console.WriteLine(
-                    $"[match-host] RX LeaveRoomRequest (13) from {peer.Address}:{peer.Port} " +
-                    $"len={payload.Length} hex={Convert.ToHexString(payload)} — " +
-                    "actor оставлен до таймаута (wire ещё не разобран)");
+                // Issue #53: чистый выход из комнаты снимает актора сразу (не ждём таймаута
+                // 10 с), чтобы мастер гранат мгновенно перешёл следующему.
+                HandleLeaveRoomRequest(peer, payload);
                 break;
             case MatchOpcode.FetchServerTimeRequest:
                 if (Match21Handshake.IsRequestBody(payload, bodyOffset))
@@ -1557,37 +1552,11 @@ public sealed partial class GameMatchHost : IDisposable
 
     private static void ResetPeerStateForRematch(MatchPeerState st)
     {
-        try { st.BootstrapTimeoutCts?.Cancel(); }
-        catch { /* ignore */ }
-        st.BootstrapTimeoutCts = null;
-        st.Room = null;
-        st.ActorNr = 0;
-        st.RosterName = null;
-        st.IsHostLegend = false;
+        DetachPeerFromRoom(st);
         st.Handshaken = false;
         st.UserId = null;
         st.IdentityKey = null;
         st.AppId = null;
-        st.BootstrapPending = false;
-        st.BootstrapSent = false;
-        // Issue #28: a rematch on the same peer is a fresh session — wait for the identity batch
-        // again instead of inheriting the previous match's latch.
-        st.IdentityAlreadyBootstrapped = false;
-        st.JoinerUidSeen = false;
-        st.JoinerFromLobbySeen = false;
-        st.JoinerAvatarSeen = false;
-        st.JoinerPingSeen = false;
-        st.PendingReconnectTeam = null;
-        st.ReconnectIdentityTrusted = false;
-        st.MatchStatsCarried = false;
-        st.TeamAuthoredThisSession = false;
-        // Fresh session: the next bootstrap closes the world gate again.
-        st.WorldReady = true;
-        st.WorldGateUntilTick = 0;
-        st.PendingWorldCleanupIds.Clear();
-        st.WorldSnapshotPending = false;
-        st.WorldSnapshotDelivered = false;
-        st.SuppressPlantSyncOnce = false;
     }
 
     public void Dispose()

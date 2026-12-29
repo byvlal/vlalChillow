@@ -453,6 +453,11 @@ public sealed partial class GameMatchHost
             // В комнате и у остальных пиров номера остаются прежними.
             st.IsHostLegend = OwnerHostWire.IsRoomOwner(room.OwnerId, st.AccountId);
 
+            // Issue #53: мастер для гранат — первый живой вошедший человек (не OwnerId и
+            // не минимальный actor nr). Живого мастера при входе/реконнекте не меняем.
+            lock (_roomGate)
+                MatchMaster.EnsureMaster(room, _peers.Values);
+
             // Бронь продлеваем на входе: игрок может стоять в комнате дольше TTL
             // (создал, ждёт друзей), и тогда его переподключение ушло бы в legacy 'Dedik'.
             if (room.IsPanelRoom && st.RosterName is { Length: > 0 } joinedNick)
@@ -468,6 +473,7 @@ public sealed partial class GameMatchHost
             byte roomC2;
             string modeId;
             string levelId;
+            byte masterActorNr;
             // Ид карты для ответа ЭТОМУ пиру: 2.1 — путь каталога, 2.07 — имя как есть.
             // В props комнаты всегда уходит канонический 2.07-ид (см. ниже).
             string peerLevelId;
@@ -475,6 +481,7 @@ public sealed partial class GameMatchHost
             {
                 actorsSnap = room.Actors.ToList();
                 roomC2 = room.RoomC2;
+                masterActorNr = room.MasterActorNr;
                 // C0/C1 комнаты — из её собственных props (комната из панели несёт свой режим
                 // и карту); глобальный выбор — только fallback для legacy Dedik-комнаты.
                 // Так две комнаты на одном 7777 не перетирают режим друг друга.
@@ -505,6 +512,10 @@ public sealed partial class GameMatchHost
                     actorsSnap, assigned,
                     st.RosterName ?? $"actor{assigned}", st.UserId ?? "")
                 : actorsSnap;
+            // Issue #53: trailing byte gap = wire-актор текущего мастера в системе id ЭТОГО
+            // получателя (владелец-легенда, если мастер он сам, видит себя актором 1; для
+            // 2.1 обёртка Match21Wire добавляется позже в WireForPeer и байт не трогает).
+            var wireMaster = MatchMaster.WireActorForPeer(st, masterActorNr);
             // C0/C1 from lobby selection (SetMatchSelection), not hardcoded Ranked2v2/Sandstone.
             gap = new MatchGapRoom
             {
@@ -522,7 +533,7 @@ public sealed partial class GameMatchHost
                     Props = null,
                     Flag = false,
                 }).ToList(),
-                TrailingByte = MatchGapDefaults.TrailingByte,
+                TrailingByte = wireMaster,
             };
         }
 
@@ -540,7 +551,8 @@ public sealed partial class GameMatchHost
             DumpCapture("match_tx_JoinRoomResponse", resp);
         Console.WriteLine(
             $"[match-host] TX JoinRoomResponse result={MatchCodec.JoinRoomResultName(result)} " +
-            $"actor={(actor?.ToString() ?? "-")} gap={(gap is null ? "none" : $"props={gap.Value.RoomProps.Count} actors={gap.Value.Actors.Count} C2={room?.RoomC2} C0={GapProp(gap, MatchRoomPropKeys.C0)} C1={GapProp(gap, MatchRoomPropKeys.C1)}")} " +
+            $"actor={(actor?.ToString() ?? "-")} master={(gap is null ? "-" : gap.Value.TrailingByte.ToString())} " +
+            $"gap={(gap is null ? "none" : $"props={gap.Value.RoomProps.Count} actors={gap.Value.Actors.Count} C2={room?.RoomC2} C0={GapProp(gap, MatchRoomPropKeys.C0)} C1={GapProp(gap, MatchRoomPropKeys.C1)}")} " +
             $"len={resp.Length}");
 
         if (result == JoinRoomResult.Found && room is not null && actor is { } joinerNr)

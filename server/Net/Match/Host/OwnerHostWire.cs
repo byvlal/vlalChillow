@@ -116,14 +116,16 @@ internal static class OwnerHostWire
         var bodyStart = bodyOffset + (MatchCodec.HasHostOperationPrefix(flags, opcode) ? 4 : 0);
         if (bodyStart >= payload.Length)
             return payload;
-        if (!TryPlanEdit(
+        var edits = new List<(int Offset, byte Value)>(2);
+        if (!TryPlanEdits(
                 opcode, payload.AsSpan(bodyStart), ownerActorNr, fromOwner,
-                out var offset, out var value, out var drop))
+                edits, out var drop))
             return payload;
         if (drop)
             return null;
         var copy = (byte[])payload.Clone();
-        copy[bodyStart + offset] = value;
+        foreach (var (offset, value) in edits)
+            copy[bodyStart + offset] = value;
         return copy;
     }
 
@@ -136,14 +138,14 @@ internal static class OwnerHostWire
     {
         if (!MatchCodec.TryOpenBody(payload, out _, out _, out _, out var body))
             return payload;
-        if (!TryPlanEdit(
-                opcode, body, ownerActorNr, fromOwner,
-                out var offset, out var value, out var drop))
+        var edits = new List<(int Offset, byte Value)>(2);
+        if (!TryPlanEdits(opcode, body, ownerActorNr, fromOwner, edits, out var drop))
             return payload;
         if (drop)
             return null;
 
-        body[offset] = value;
+        foreach (var (offset, value) in edits)
+            body[offset] = value;
         var compressed = new byte[LZ4Codec.MaximumOutputSize(body.Length)];
         var written = LZ4Codec.Encode(
             body, 0, body.Length, compressed, 0, compressed.Length, LZ4Level.L00_FAST);
@@ -157,31 +159,53 @@ internal static class OwnerHostWire
         return result;
     }
 
-    private static bool TryPlanEdit(
+    private static bool TryPlanEdits(
         MatchOpcode opcode,
         ReadOnlySpan<byte> body,
         byte ownerActorNr,
         bool fromOwner,
-        out int offset,
-        out byte value,
+        List<(int Offset, byte Value)> edits,
         out bool drop)
     {
         drop = false;
-        switch (opcode)
+        if (opcode is MatchOpcode.ActorJoinedEvent or MatchOpcode.ActorLeftEvent)
+            return TryPlanActorEventEdits(opcode, body, ownerActorNr, fromOwner, edits);
+
+        int offset = 0;
+        byte value = 0;
+        bool planned;
+        if (opcode is MatchOpcode.SetProperty
+            or MatchOpcode.SetProperties
+            or MatchOpcode.SetInternalProperty)
         {
-            case MatchOpcode.SetProperty:
-            case MatchOpcode.SetProperties:
-            case MatchOpcode.SetInternalProperty:
-                return TryPlanActorPropEdit(body, ownerActorNr, fromOwner, out offset, out value, out drop);
-            case MatchOpcode.CreateWorldObject:
-                return TryPlanCreateObjectEdit(body, ownerActorNr, fromOwner, out offset, out value);
-            case MatchOpcode.WorldObjectRpc:
-                return TryPlanRpcEdit(body, ownerActorNr, fromOwner, out offset, out value);
-            case MatchOpcode.WorldObjectState:
-                return TryPlanStateEdit(body, ownerActorNr, fromOwner, out offset, out value);
-            default:
-                return TryPlanActorEventEdit(body, ownerActorNr, fromOwner, out offset, out value);
+            planned = TryPlanActorPropEdit(
+                body, ownerActorNr, fromOwner, out offset, out value, out drop);
         }
+        else if (opcode == MatchOpcode.CreateWorldObject)
+        {
+            planned = TryPlanCreateObjectEdit(
+                body, ownerActorNr, fromOwner, out offset, out value);
+        }
+        else if (opcode == MatchOpcode.WorldObjectRpc)
+        {
+            planned = TryPlanRpcEdit(
+                body, ownerActorNr, fromOwner, out offset, out value);
+        }
+        else if (opcode == MatchOpcode.WorldObjectState)
+        {
+            planned = TryPlanStateEdit(
+                body, ownerActorNr, fromOwner, out offset, out value);
+        }
+        else
+        {
+            return false;
+        }
+
+        if (!planned)
+            return false;
+        if (!drop)
+            edits.Add((offset, value));
+        return true;
     }
 
     private static bool TryPlanActorPropEdit(
@@ -292,28 +316,50 @@ internal static class OwnerHostWire
         return false;
     }
 
-    private static bool TryPlanActorEventEdit(
+    /// <summary>
+    /// ActorJoined/LeftEvent: первый байт — актор события. У ActorLeftEvent есть ещё
+    /// необязательный байт нового мастера (issue #53): его тоже переводим в систему id
+    /// получателя, иначе владелец-легенда получит внутренний номер вместо своего actor 1.
+    /// </summary>
+    private static bool TryPlanActorEventEdits(
+        MatchOpcode opcode,
         ReadOnlySpan<byte> body,
         byte ownerActorNr,
         bool fromOwner,
-        out int offset,
-        out byte value)
+        List<(int Offset, byte Value)> edits)
     {
-        offset = 0;
-        value = 0;
         if (body.Length < 1)
             return false;
-        var actor = body[0];
+        var before = edits.Count;
+        MapActorEdit(0, body[0], ownerActorNr, fromOwner, edits);
+
+        // Только у ActorLeftEvent после актора идёт nullable-bool + nullable-byte нового
+        // мастера; в ActorJoinedEvent дальше лежат поля gak, их трогать нельзя.
+        if (opcode == MatchOpcode.ActorLeftEvent)
+        {
+            var pos = 1;
+            if (pos < body.Length)
+                pos += body[pos] != 0 ? 2 : 1;
+            if (pos + 1 < body.Length && body[pos] != 0)
+                MapActorEdit(pos + 1, body[pos + 1], ownerActorNr, fromOwner, edits);
+        }
+        return edits.Count > before;
+    }
+
+    private static void MapActorEdit(
+        int offset,
+        byte actor,
+        byte ownerActorNr,
+        bool fromOwner,
+        List<(int Offset, byte Value)> edits)
+    {
         if (fromOwner)
         {
-            if (actor != MatchHostActor.ActorNr)
-                return false;
-            value = ownerActorNr;
-            return true;
+            if (actor == MatchHostActor.ActorNr)
+                edits.Add((offset, ownerActorNr));
+            return;
         }
-        if (actor != ownerActorNr)
-            return false;
-        value = MatchHostActor.ActorNr;
-        return true;
+        if (actor == ownerActorNr)
+            edits.Add((offset, MatchHostActor.ActorNr));
     }
 }

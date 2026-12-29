@@ -24,6 +24,7 @@ public sealed partial class GameMatchHost
         MatchTeam remembered = MatchTeam.None;
         MatchReconnectMemory? memory = null;
         List<short> pawnIds;
+        byte? newMasterActorNr = null;
         lock (_roomGate)
         {
             leftName = room.Actors.FirstOrDefault(a => a.Nr == actorNr).Name;
@@ -43,6 +44,9 @@ public sealed partial class GameMatchHost
             if (userId is { } uid)
                 room.UserIds.Remove(uid);
             room.Actors.RemoveAll(a => a.Nr == actorNr);
+            // Issue #53: ушёл мастер — мгновенно передать следующему живому по порядку
+            // входа (не мастер — мастера не трогаем). Пустая комната получает 0.
+            newMasterActorNr = MatchMaster.OnActorRemoved(room, actorNr, _peers.Values);
             room.ActorIdentities.Remove(actorNr);
             room.OwnerlessSinceTick.Remove(actorNr);
             room.SpawnedPawns.Remove(actorNr);
@@ -106,11 +110,15 @@ public sealed partial class GameMatchHost
                 $"(disconnect actor={actorNr})");
         }
 
-        var left = MatchCodec.BuildActorLeftEvent(NextServerTime(), actorNr);
+        // Issue #53: optional byte = новый мастер (per-peer id переводит OwnerHostWire для
+        // владельца-легенды, 2.1-обёртку добавляет WireForPeer). Если мастер не менялся или
+        // в комнате никого не осталось — байта нет.
+        var left = MatchMaster.BuildActorLeftEvent(NextServerTime(), actorNr, newMasterActorNr);
         var n = BroadcastRoom(room, left, tag: "match_tx_ActorLeftEvent");
         Console.WriteLine(
             $"[match-host] TX ActorLeftEvent actor={actorNr} → peers={n} " +
-            $"(full remove reason={reason})");
+            $"(full remove reason={reason}" +
+            (newMasterActorNr is { } next ? $", master→{next}" : "") + ")");
 
         // Mid-round leave: remaining team may win — same wipe rules, proper RoundEnd path.
         bool bombPlanted;

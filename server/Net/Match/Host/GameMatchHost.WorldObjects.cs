@@ -246,6 +246,8 @@ public sealed partial class GameMatchHost
                 return;
 
             var dropRelay = false;
+            // Issue #53: взрыв гранаты принимает и релеит критично только мастер комнаты.
+            var isGrenadeExplodeRpc = false;
             // Чат с разметкой пересобирается: остальной кадр остаётся клиентским.
             byte[]? chatPayloadOverride = null;
 
@@ -456,13 +458,26 @@ public sealed partial class GameMatchHost
                         damagePayload: parsed.Payload);
                 }
             }
-            else if (parsed.ObjectId == MatchGrenadeWire.GrenadeManagerObjectId
-                     && parsed.Field == MatchGrenadeWire.ThrowField)
+            else if (MatchGrenadeWire.IsExplodeRpc(parsed.ObjectId, parsed.Field))
             {
-                // Issue #53: the throw itself is relayed below unchanged (flight is already
-                // visible to everyone); the host additionally arms the detonation it must
-                // author itself — phone clients never send field=2, the phone host did.
-                ScheduleGrenadeExplode(st.Room, parsed, st.ActorNr);
+                // Issue #53: field=2 (explode) считает и присылает мастер-клиент комнаты.
+                // Чужой взрыв — шум/чит, релей не пускаем. Свой (от текущего мастера)
+                // уходит ниже критичным путём, только INIT-ready и кроме отправителя.
+                byte masterActorNr;
+                lock (_roomGate)
+                    masterActorNr = st.Room.MasterActorNr;
+                if (!MatchGrenadeWire.AcceptsExplode(st.ActorNr, masterActorNr))
+                {
+                    Console.WriteLine(
+                        $"[grenade] field=2 от actor={st.ActorNr} отклонён: мастер={masterActorNr}");
+                    dropRelay = true;
+                }
+                else
+                {
+                    isGrenadeExplodeRpc = true;
+                    Console.WriteLine(
+                        $"[grenade] field=2 от мастера actor={st.ActorNr} — критичный релей");
+                }
             }
 
             if (dropRelay)
@@ -484,7 +499,9 @@ public sealed partial class GameMatchHost
                 parsed.Field,
                 parsed.TimeValue,
                 outPayload.Length > 0 ? outPayload : null);
-            NetPeer? exceptSender = WorldObjectRpcRelayPolicy.ExcludesSender(parsed.GaaTarget)
+            // Взрыв гранаты всегда без отправителя: мастер применил его локально.
+            NetPeer? exceptSender = isGrenadeExplodeRpc
+                || WorldObjectRpcRelayPolicy.ExcludesSender(parsed.GaaTarget)
                 ? peer
                 : null;
 
@@ -498,14 +515,17 @@ public sealed partial class GameMatchHost
             var tdmRpcRoom = IsDeathMatchRoom(st.Room);
             var isChatManagerRpc = MatchChatDelivery.IsChatRpc(
                 parsed.ObjectId, duelRpcRoom, tdmRpcRoom);
-            var n = MatchChatDelivery.IsStructuralRpc(parsed.ObjectId, duelRpcRoom, tdmRpcRoom)
+            var n = isGrenadeExplodeRpc
+                || MatchChatDelivery.IsStructuralRpc(parsed.ObjectId, duelRpcRoom, tdmRpcRoom)
                 ? BroadcastInitReadyCritical(
                     st.Room, echo, tag: "match_tx_WorldObjectRpc", except: exceptSender)
                 : BroadcastInitReadyExcept(
                     st.Room, exceptSender, echo, tag: "match_tx_WorldObjectRpc", capture: logRpc);
             if (logRpc)
             {
-                var critical = isBombManagerRpc ? " critical=bomb" : isChatManagerRpc ? " critical=chat" : "";
+                var critical = isBombManagerRpc ? " critical=bomb"
+                    : isChatManagerRpc ? " critical=chat"
+                    : isGrenadeExplodeRpc ? " critical=grenade" : "";
                 Console.WriteLine(
                     $"[match-host] TX relay WorldObjectRpc id={parsed.ObjectId} rpc={parsed.RpcId} " +
                     $"→ peers={n} exceptSender={(exceptSender is null ? "no(ViaServer)" : "yes")}{critical}");
