@@ -1259,6 +1259,11 @@ public sealed partial class GameMatchHost : IDisposable
                     "actor оставлен до таймаута (wire ещё не разобран)");
                 break;
             case MatchOpcode.FetchServerTimeRequest:
+                if (Match21Handshake.IsRequestBody(payload, bodyOffset))
+                {
+                    HandleHandshake21(peer, Body(payload, bodyOffset), payload);
+                    break;
+                }
                 // Empty body = 2.07 FetchServerTime; anything else = 2.07 handshake.
                 if (payload.Length <= bodyOffset)
                     HandleFetchServerTime(peer, payload);
