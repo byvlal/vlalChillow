@@ -53,8 +53,8 @@ public static class LobbyAuth
     /// <summary>Действующий исходящий хеш версии (используется только пробой).</summary>
     public static string OutgoingVersionHash => OutgoingVersionHashOverride ?? VersionHash;
 
-    /// <summary>Хеш версии, снятый с живого клиента StandChillow 2.1 (Alpha 2).</summary>
-    public const string Client21VersionHash = "CFB79534874676F3389BF74ABBE2E80E";
+    /// <summary>Хеш версии, снятый с живого клиента StandChillow 2.1 (Alpha 3).</summary>
+    public const string Client21VersionHash = "E623ACF827B70E75E40C2BD55A2AAB66";
 
     /// <summary>Пир вошёл с хешем живого клиента 2.1 — для него действуют 2.1-правила лобби.</summary>
     public static bool IsClient21(string? wireHash) =>

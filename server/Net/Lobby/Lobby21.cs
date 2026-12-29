@@ -3,7 +3,7 @@ using System.Text;
 namespace StandChillow.LanServer.Net.Lobby;
 
 /// <summary>
-/// Всё, что отличается у клиента 2.1 (Alpha 2) от встроенного 2.07.
+/// Всё, что отличается у клиента 2.1 (Alpha 3) от встроенного 2.07.
 /// Каждое значение снято с живого клиента (op6 character_loadout, op7 selected_game_mode),
 /// а не придумано: 2.07-путь этими методами не пользуется вообще.
 /// </summary>
