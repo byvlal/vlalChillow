@@ -939,7 +939,8 @@ public sealed partial class GameMatchHost : IDisposable
         string selectedLevel,
         int displayNumber,
         string displayName,
-        int perTeam = 0)
+        int perTeam = 0,
+        int ownerId = 0)
     {
         lock (_roomGate)
         {
@@ -954,7 +955,8 @@ public sealed partial class GameMatchHost : IDisposable
                 isPanelRoom: true,
                 winsNeeded: MatchHostSettings.TryDefaultWinsForMode(gameModeId, out var wins)
                     ? wins
-                    : 0);
+                    : 0,
+                ownerId: ownerId);
 
             // C0/C1 — the wire ids the client resolves the scene by (duel → «RankedDuel»).
             MatchModeIds.ApplyRoomIdentity(room.ActorProps, gameModeId, selectedLevel);
@@ -982,12 +984,14 @@ public sealed partial class GameMatchHost : IDisposable
         int displayNumber = 0,
         string displayName = "",
         bool isPanelRoom = false,
-        int winsNeeded = 0)
+        int winsNeeded = 0,
+        int ownerId = 0)
     {
         var room = new MatchRoom
         {
             PasswordKey = passwordKey,
             RoomId = roomId,
+            OwnerId = ownerId,
             DisplayNumber = displayNumber,
             DisplayName = displayName,
             IsPanelRoom = isPanelRoom,
@@ -1183,6 +1187,9 @@ public sealed partial class GameMatchHost : IDisposable
             return;
         }
 
+        if (_peers.TryGetValue(peer, out var rxState) && rxState.IsOwnerLegend)
+            payload = OwnerHostWire.RewriteFromOwner(payload, rxState.ActorNr);
+
         MatchPerf.RecordRx((byte)opcode, payload.Length);
 
         // Hot path (#35): WorldObjectState floods ~20 Hz/peer and never needs the body —
@@ -1266,6 +1273,10 @@ public sealed partial class GameMatchHost : IDisposable
                     $"{peer.Address}:{peer.Port} — empty INIT nudge, no relay");
                 DumpCapture("match_rx_RoomInitReady", payload);
                 break;
+            case MatchOpcode.CreateBotActorRequest:
+            case MatchOpcode.RemoveBotActorRequest:
+                HandleBotActorRequest(peer, opcode, payload);
+                break;
             case MatchOpcode.CustomEvent:
                 // Real phone clients send CustomEvent (op205) — ping/keepalive during init.
                 // Phone server relays it; the dedicated previously dumped it unhandled, so
@@ -1302,6 +1313,23 @@ public sealed partial class GameMatchHost : IDisposable
         // must register the new pawn before the gate delivers cleanup/snapshot, otherwise an
         // old-body Destroy on the same id could remove the replacement the client just created.
         NoteClientProvedWorld(peer, opcode);
+    }
+
+    /// <summary>
+    /// 150/151 (Create/RemoveBotActorRequest): от владельца комнаты логируем полное
+    /// тело hex отдельной строкой, остальным — обычный «unhandled» + dump.
+    /// Разбор и рассылка пока не придуманы.
+    /// </summary>
+    private void HandleBotActorRequest(NetPeer peer, MatchOpcode opcode, byte[] payload)
+    {
+        var isOwner = _peers.TryGetValue(peer, out var st) && st.IsOwnerLegend;
+        if (isOwner)
+        {
+            Console.WriteLine(OwnerHostWire.DescribeBotRequest(opcode, payload));
+        }
+        else
+            Console.WriteLine($"[match-host] unhandled opcode {opcode} — dump");
+        DumpCapture($"match_op{(byte)opcode}", payload);
     }
 
     /// <summary>
@@ -1482,7 +1510,8 @@ public sealed partial class GameMatchHost : IDisposable
                 displayNumber: oldRoom?.DisplayNumber ?? 0,
                 displayName: oldRoom?.DisplayName ?? "",
                 isPanelRoom: oldRoom?.IsPanelRoom ?? false,
-                winsNeeded: oldRoom?.WinsNeededOverride ?? 0);
+                winsNeeded: oldRoom?.WinsNeededOverride ?? 0,
+                ownerId: oldRoom?.OwnerId ?? 0);
             var fresh = _roomsByPassword[passwordKey];
             if (oldRoom is not null)
             {
@@ -1515,6 +1544,7 @@ public sealed partial class GameMatchHost : IDisposable
         st.Room = null;
         st.ActorNr = 0;
         st.RosterName = null;
+        st.IsHostLegend = false;
         st.Handshaken = false;
         st.UserId = null;
         st.IdentityKey = null;

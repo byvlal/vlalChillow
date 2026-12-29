@@ -211,6 +211,9 @@ public sealed partial class GameMatchHost
             return;
         }
 
+        // Повторный/отклонённый JoinRoom не должен оставлять старую легенду хоста.
+        st.IsHostLegend = false;
+
         var req = MatchCodec.ParseJoinRoomRequestBody(body);
         // Dict lookup = password only (fyi.boeh). Live password='Dedik' (chillow joke).
         // room (cwgt) = participant roster string — who should load into катка.
@@ -441,6 +444,10 @@ public sealed partial class GameMatchHost
                     room.ActorAccounts[boundActor] = account.Id;
             }
 
+            // Легенда хоста: владелец комнаты видит себя актором 1 на проводе.
+            // В комнате и у остальных пиров номера остаются прежними.
+            st.IsHostLegend = OwnerHostWire.IsRoomOwner(room.OwnerId, st.AccountId);
+
             // Бронь продлеваем на входе: игрок может стоять в комнате дольше TTL
             // (создал, ждёт друзей), и тогда его переподключение ушло бы в legacy 'Dedik'.
             if (room.IsPanelRoom && st.RosterName is { Length: > 0 } joinedNick)
@@ -488,6 +495,11 @@ public sealed partial class GameMatchHost
             // MaxActorsHint ≥ live roster so Found never advertises fewer slots than actors present.
             var maxHint = (byte)Math.Clamp(
                 Math.Max(MatchGapDefaults.MaxActorsHint, actorsSnap.Count), 1, 255);
+            var wireActors = st.IsOwnerLegend
+                ? OwnerHostWire.LegendActorsForOwner(
+                    actorsSnap, assigned,
+                    st.RosterName ?? $"actor{assigned}", st.UserId ?? "")
+                : actorsSnap;
             // C0/C1 from lobby selection (SetMatchSelection), not hardcoded Ranked2v2/Sandstone.
             gap = new MatchGapRoom
             {
@@ -495,7 +507,7 @@ public sealed partial class GameMatchHost
                 Open = true,
                 MaxActorsHint = maxHint,
                 RoomProps = MatchGapDefaults.BuildRoomProps(modeId, peerLevelId, c2: roomC2),
-                Actors = actorsSnap.Select(a => new MatchGapActor
+                Actors = wireActors.Select(a => new MatchGapActor
                 {
                     ActorNr = a.Nr,
                     // Только отображение: в комнате и в справочнике ник остаётся чистым,
@@ -509,10 +521,13 @@ public sealed partial class GameMatchHost
             };
         }
 
+        var responseActor = st.IsOwnerLegend && actor is not null
+            ? (byte?)MatchHostActor.ActorNr
+            : actor;
         var resp = MatchCodec.BuildJoinRoomResponse(
             result,
             NextServerTime(),
-            actor,
+            responseActor,
             debugMessage: result == JoinRoomResult.Found ? LanCreateRoomPasswordKey : null,
             gap: gap);
         Send(peer, resp);

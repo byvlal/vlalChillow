@@ -10,6 +10,12 @@ internal sealed class MatchRoom
 {
     public required string PasswordKey { get; init; }
     public required string RoomId { get; init; }
+
+    /// <summary>
+    /// Владелец комнаты из панели (ID аккаунта). <c>0</c> — legacy-комната без владельца:
+    /// владелец не получает легенду хоста, поведение прежнее.
+    /// </summary>
+    public int OwnerId { get; init; }
     public readonly HashSet<string> UserIds = new(StringComparer.Ordinal);
     public readonly List<(byte Nr, string Name, string UserId)> Actors = new();
     /// <summary>

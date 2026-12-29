@@ -292,14 +292,27 @@ public sealed partial class GameMatchHost
         return SendCore(peer, payload);
     }
 
+    /// <summary>
+    /// Per-peer wire-алиас владельца комнаты: его внутренний номер уходит как actor 1,
+    /// identity сервера ему не показываем (<c>null</c> — не отправлять).
+    /// </summary>
+    private byte[]? WireForPeer(NetPeer peer, byte[] payload)
+    {
+        if (_peers.TryGetValue(peer, out var st) && st.IsOwnerLegend)
+            return OwnerHostWire.RewriteForOwner(payload, st.ActorNr);
+        return payload;
+    }
+
     /// <summary>Wire write shared by <see cref="Send"/> and <see cref="SendCritical"/> — no policy.</summary>
     private bool SendCore(NetPeer peer, byte[] payload)
     {
+        if (WireForPeer(peer, payload) is not { } wire)
+            return false;
         try
         {
             // gcv.Reliable → LiteNetLib ReliableOrdered (same as client match TX).
             // Note: NetPeer.Send returns void in LiteNetLib 2.1.5, so success is "did not throw".
-            peer.Send(payload, DeliveryMethod.ReliableOrdered);
+            peer.Send(wire, DeliveryMethod.ReliableOrdered);
             return true;
         }
         catch (Exception ex)
@@ -313,10 +326,12 @@ public sealed partial class GameMatchHost
     /// <summary>Unreliable send; never throws (UDP — a lost state tick is expected).</summary>
     private bool SendUnreliable(NetPeer peer, byte[] payload)
     {
+        if (WireForPeer(peer, payload) is not { } wire)
+            return false;
         try
         {
             // WorldObjectState phone path: Unreliable + flags=None.
-            peer.Send(payload, DeliveryMethod.Unreliable);
+            peer.Send(wire, DeliveryMethod.Unreliable);
             return true;
         }
         catch

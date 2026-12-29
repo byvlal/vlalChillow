@@ -49,6 +49,18 @@ internal sealed class MatchPeerState
     public bool IsClient21 { get; set; }
 
     /// <summary>
+    /// Владелец комнаты (панель), которому сервер показывает его же актором 1 / хостом.
+    /// Внутренние номера комнаты не меняются; подмена только на проводе у этого пира.
+    /// </summary>
+    public bool IsHostLegend { get; set; }
+
+    /// <summary>
+    /// Пир действительно владеет легендой: владелец комнаты и уже получил внутренний
+    /// номер 2+ (реальный actor 1 остаётся за сервером).
+    /// </summary>
+    public bool IsOwnerLegend => IsHostLegend && ActorNr >= 2;
+
+    /// <summary>
     /// After Found: wait for joiner early identity before host managers+C2.
     /// Gate: uid + from_lobby + (avatar | ping) — see MATCH_WORLD.md.
     /// </summary>

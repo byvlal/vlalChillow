@@ -243,7 +243,7 @@ public static class MatchCodec
         w.WriteInt32(0);
     }
 
-    private static bool HasHostOperationPrefix(MatchFrameFlags flags, MatchOpcode opcode) =>
+    internal static bool HasHostOperationPrefix(MatchFrameFlags flags, MatchOpcode opcode) =>
         (flags & MatchFrameFlags.HasServerTime) != 0
         && opcode is MatchOpcode.ActorJoinedEvent
             or MatchOpcode.ActorLeftEvent

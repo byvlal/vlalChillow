@@ -180,6 +180,7 @@ internal static class MatchReconnect
         {
             previousState.Room = null;
             previousState.ActorNr = 0;
+            previousState.IsHostLegend = false;
         }
 
         newState.Room = room;

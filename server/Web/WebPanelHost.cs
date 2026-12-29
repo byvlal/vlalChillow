@@ -776,7 +776,8 @@ public sealed class WebPanelHost : IDisposable
             room.Level,
             room.Number,
             BuildRoomLabel(room),
-            room.PerTeam);
+            room.PerTeam,
+            ownerId: room.OwnerId);
 
         if (created is null)
             return "комната с таким номером уже существует — обнови страницу";

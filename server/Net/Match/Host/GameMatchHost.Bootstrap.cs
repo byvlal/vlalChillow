@@ -494,6 +494,11 @@ public sealed partial class GameMatchHost
     /// </remarks>
     private void SendMatchStateSnapshotToPeer(NetPeer peer, MatchRoom room, byte? excludeActorNr)
     {
+        // Владельцу в легенде видны его же props под actor 1, поэтому не исключаем их:
+        // иначе после входа он не увидит свою команду/деньги в snapshot.
+        if (_peers.TryGetValue(peer, out var recipient) && recipient.IsOwnerLegend)
+            excludeActorNr = null;
+
         List<(string Key, LobbyVariant Value)> roomProps;
         List<(byte Actor, string Key, LobbyVariant Value)> actorProps;
         lock (_roomGate)
