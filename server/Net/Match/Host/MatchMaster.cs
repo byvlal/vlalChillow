@@ -36,11 +36,27 @@ internal static class MatchMaster
     /// Вход/реконнект: живого мастера не меняем (реконнект того же актора его сохраняет);
     /// если мастера нет или он остался призраком — выбрать первого живого по порядку входа.
     /// </summary>
-    public static byte EnsureMaster(MatchRoom room, IEnumerable<MatchPeerState> peers)
+    public static byte EnsureMaster(
+        MatchRoom room, IEnumerable<MatchPeerState> peers, string? reason = null)
     {
         if (room.MasterActorNr != 0 && IsLiveActor(room, room.MasterActorNr, peers))
             return room.MasterActorNr;
+
+        var previous = room.MasterActorNr;
         room.MasterActorNr = FirstLiveActor(room, peers);
+        if (room.MasterActorNr != 0)
+        {
+            var from = previous == 0 ? "0" : FormatActor(room, previous);
+            Console.WriteLine(
+                $"[master] назначен {FormatActor(room, room.MasterActorNr)} " +
+                $"(было {from}) reason={reason ?? "join"}");
+        }
+        else if (previous != 0)
+        {
+            Console.WriteLine(
+                $"[master] сброшен {FormatActor(room, previous)} → 0 (живых не осталось) " +
+                $"reason={reason ?? "join"}");
+        }
         return room.MasterActorNr;
     }
 
@@ -50,12 +66,37 @@ internal static class MatchMaster
     /// </summary>
     /// <returns>Внутренний actor nr нового мастера, если мастер сменился и он есть; иначе null.</returns>
     public static byte? OnActorRemoved(
-        MatchRoom room, byte removedActorNr, IEnumerable<MatchPeerState> peers)
+        MatchRoom room, byte removedActorNr, IEnumerable<MatchPeerState> peers,
+        string? removedName = null, string? reason = null)
     {
         if (room.MasterActorNr != removedActorNr)
             return null;
-        room.MasterActorNr = FirstLiveActor(room, peers);
-        return room.MasterActorNr != 0 ? room.MasterActorNr : null;
+
+        var next = FirstLiveActor(room, peers);
+        room.MasterActorNr = next;
+        var left = FormatActor(room, removedActorNr, removedName);
+        var why = reason ?? "leave";
+        if (next != 0)
+        {
+            Console.WriteLine(
+                $"[master] смена: {left} → {FormatActor(room, next)} reason={why}");
+        }
+        else
+        {
+            Console.WriteLine(
+                $"[master] смена: {left} → 0 (живых не осталось) reason={why}");
+        }
+        return next != 0 ? next : null;
+    }
+
+    private static string FormatActor(MatchRoom room, byte actorNr, string? fallbackName = null)
+    {
+        var name = fallbackName;
+        if (string.IsNullOrEmpty(name))
+            name = room.Actors.FirstOrDefault(actor => actor.Nr == actorNr).Name;
+        if (string.IsNullOrEmpty(name))
+            return $"actor={actorNr}";
+        return $"actor={actorNr} '{name}'";
     }
 
     /// <summary>

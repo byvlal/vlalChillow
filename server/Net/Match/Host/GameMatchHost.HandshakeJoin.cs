@@ -456,7 +456,8 @@ public sealed partial class GameMatchHost
             // Issue #53: мастер для гранат — первый живой вошедший человек (не OwnerId и
             // не минимальный actor nr). Живого мастера при входе/реконнекте не меняем.
             lock (_roomGate)
-                MatchMaster.EnsureMaster(room, _peers.Values);
+                MatchMaster.EnsureMaster(
+                    room, _peers.Values, adoptedReconnect ? "reconnect" : "join");
 
             // Бронь продлеваем на входе: игрок может стоять в комнате дольше TTL
             // (создал, ждёт друзей), и тогда его переподключение ушло бы в legacy 'Dedik'.

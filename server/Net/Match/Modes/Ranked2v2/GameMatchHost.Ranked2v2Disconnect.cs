@@ -46,7 +46,8 @@ public sealed partial class GameMatchHost
             room.Actors.RemoveAll(a => a.Nr == actorNr);
             // Issue #53: ушёл мастер — мгновенно передать следующему живому по порядку
             // входа (не мастер — мастера не трогаем). Пустая комната получает 0.
-            newMasterActorNr = MatchMaster.OnActorRemoved(room, actorNr, _peers.Values);
+            newMasterActorNr = MatchMaster.OnActorRemoved(
+                room, actorNr, _peers.Values, leftName, reason);
             room.ActorIdentities.Remove(actorNr);
             room.OwnerlessSinceTick.Remove(actorNr);
             room.SpawnedPawns.Remove(actorNr);
