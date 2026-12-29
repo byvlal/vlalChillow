@@ -214,7 +214,9 @@ public sealed partial class GameMatchHost
         // Повторный/отклонённый JoinRoom не должен оставлять старую легенду хоста.
         st.IsHostLegend = false;
 
-        var req = MatchCodec.ParseJoinRoomRequestBody(body);
+        var req = st.Handshake21
+            ? Match21JoinRoom.ParseRequestBody(body)
+            : MatchCodec.ParseJoinRoomRequestBody(body);
         // Dict lookup = password only (fyi.boeh). Live password='Dedik' (chillow joke).
         // room (cwgt) = participant roster string — who should load into катка.
         // Live phone often sends self nick; dedicated may see fuller roster strings.
@@ -286,7 +288,10 @@ public sealed partial class GameMatchHost
 
         // Версия этого конкретного клиента: 2.1 ищет карты путём каталога, 2.07 — именем.
         // Ник берём из запроса — он же уходил в лобби; неизвестен → 2.07.
-        st.IsClient21 = Client21Registry.Is21(joinNick);
+        if (st.Handshake21)
+            st.IsClient21 = true;
+        else
+            st.IsClient21 = Client21Registry.Is21(joinNick);
 
         // CreateOnly / JoinOrCreate may register under the password they send.
         // JoinOnly: ensure Dedik LAN room (Play may race slightly before EnsureLanRoom).

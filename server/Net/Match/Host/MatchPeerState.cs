@@ -48,6 +48,9 @@ internal sealed class MatchPeerState
     /// </summary>
     public bool IsClient21 { get; set; }
 
+    /// <summary>Пир прошёл отдельный 2.1 handshake (protocol 8194).</summary>
+    public bool Handshake21 { get; set; }
+
     /// <summary>
     /// Владелец комнаты (панель), которому сервер показывает его же актором 1 / хостом.
     /// Внутренние номера комнаты не меняются; подмена только на проводе у этого пира.

@@ -24,6 +24,8 @@ public sealed partial class GameMatchHost
         if (result == HandshakeResult.Success)
         {
             st.Handshaken = true;
+            st.Handshake21 = true;
+            st.IsClient21 = true;
             st.UserId = req.AuthToken.Length > 0 ? req.AuthToken[1..] : req.AuthToken;
             st.IdentityKey = MatchIdentity.StableKeyFrom207Token(req.AuthToken);
             st.DeviceKey = MatchIdentity.DeviceKeyFrom207Token(req.AuthToken);
