@@ -36,6 +36,12 @@ public static class Match21Wire
         var tailLength = payload.Length - fieldOffset - 4;
         if (tailLength > 0)
             Buffer.BlockCopy(payload, fieldOffset + 4, canonical, fieldOffset, tailLength);
+        if (opcode == MatchOpcode.JoinRoomResponse)
+        {
+            var resultOffset = (flags & MatchFrameFlags.HasServerTime) != 0 ? 6 : 2;
+            if (canonical.Length > resultOffset)
+                canonical[resultOffset] = UnmapJoinRoomResult(canonical[resultOffset]);
+        }
         return true;
     }
 
@@ -80,4 +86,7 @@ public static class Match21Wire
 
     private static byte MapJoinRoomResult(byte canonicalResult) =>
         canonicalResult == byte.MaxValue ? canonicalResult : (byte)(canonicalResult + 1);
+
+    private static byte UnmapJoinRoomResult(byte clientResult) =>
+        clientResult == byte.MinValue ? clientResult : (byte)(clientResult - 1);
 }

@@ -140,6 +140,18 @@ public sealed class Match21WireTests
     }
 
     [Fact]
+    public void TryStripClientFrame_JoinRoomResponse_RestoresResultAndCanonical207()
+    {
+        var canonical = MatchCodec.BuildJoinRoomResponse(
+            JoinRoomResult.Found, 0x0005200F, actorNr: 2, debugMessage: "Dedik");
+        var wire = Match21Wire.ToClient21(canonical);
+        Assert.Equal(1, wire[10]);
+
+        Assert.True(Match21Wire.TryStripClientFrame(wire, out var stripped));
+        Assert.Equal(canonical, stripped);
+    }
+
+    [Fact]
     public void TryStripClientFrame_RoomInitReady_StripsLiveFrame()
     {
         var wire = new byte[] { 0x08, 0x0F, 0x01, 0x00, 0x00, 0x00 };
